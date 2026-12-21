@@ -53,7 +53,7 @@ const MenuSection = ({
   const compact = sortedItems.every((it) => !it.description?.trim());
 
   return (
-    <section id={id} className="scroll-mt-28 py-14 md:py-20">
+    <section id={id} className="scroll-mt-28 py-12 md:py-16">
       {/* Heading — the block is the in-view trigger; children follow. */}
       <motion.div
         initial="hidden"
@@ -64,7 +64,7 @@ const MenuSection = ({
         <motion.span
           variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.8, ease: EASE_OUT_EXPO }}
-          className="text-outline font-display text-6xl leading-none md:text-8xl"
+          className="font-display text-6xl leading-none text-transparent [-webkit-text-stroke:1.5px_hsl(0_0%_100%/0.45)] md:text-8xl"
           aria-hidden="true"
         >
           {toPersianDigits(String(index + 1).padStart(2, "0"))}
@@ -74,7 +74,7 @@ const MenuSection = ({
             <motion.h2
               variants={{ hidden: { y: "105%" }, show: { y: "0%" } }}
               transition={{ duration: 0.9, ease: EASE_OUT_EXPO, delay: 0.05 }}
-              className="font-display text-4xl leading-tight text-cream md:text-6xl"
+              className="font-display text-4xl leading-tight text-white md:text-6xl"
             >
               {title}
             </motion.h2>
@@ -83,9 +83,9 @@ const MenuSection = ({
             <motion.span
               variants={{ hidden: { scaleX: 0 }, show: { scaleX: 1 } }}
               transition={{ duration: 1.2, ease: EASE_OUT_EXPO, delay: 0.15 }}
-              className="h-px flex-1 origin-right bg-gradient-to-l from-primary via-gold/50 to-transparent"
+              className="h-px flex-1 origin-right bg-gradient-to-l from-white/80 via-white/30 to-transparent"
             />
-            <span className="shrink-0 font-body text-xs text-muted-foreground">
+            <span className="glass shrink-0 rounded-full px-2.5 py-0.5 font-body text-xs text-white">
               {toPersianDigits(sortedItems.length)} آیتم
             </span>
           </div>
@@ -138,7 +138,7 @@ function CompactItem({ item, index }: { item: MenuItem; index: number }) {
       viewport={{ once: true, amount: 0.3 }}
       transition={{ duration: 0.7, ease: EASE_OUT_EXPO, delay: (index % 4) * 0.06 }}
       whileTap={{ scale: 0.97 }}
-      className="group flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-card p-2.5 transition-colors duration-300 hover:border-gold/30 hover:bg-white/[0.04] md:gap-4 md:p-3"
+      className="glass-rim group flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-card p-2.5 transition-colors duration-300 hover:border-gold/40 md:gap-4 md:p-3"
     >
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl md:h-16 md:w-16">
         <img

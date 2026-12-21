@@ -84,7 +84,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
                   rel="noopener noreferrer"
                   className="group flex items-center gap-2 font-persian text-sm text-white/80 transition-colors hover:text-white"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/10 transition-colors group-hover:bg-white/25">
+                  <span className="glass grid h-9 w-9 place-items-center rounded-full transition-colors group-hover:bg-white/25">
                     <Instagram className="h-4 w-4" />
                   </span>
                   {instagram}@
@@ -94,7 +94,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
                 onClick={goGame}
                 className="group flex items-center gap-2 font-persian text-sm text-white/80 transition-colors hover:text-white"
               >
-                <span className="grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/10 transition-colors group-hover:bg-white/25">
+                <span className="glass grid h-9 w-9 place-items-center rounded-full transition-colors group-hover:bg-white/25">
                   <Gamepad2 className="h-4 w-4" />
                 </span>
                 بازی کن، وقت انتظار رو پر کن
@@ -114,7 +114,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
           <button
             onClick={scrollTop}
             aria-label="بازگشت به بالا"
-            className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2 font-persian text-xs text-white transition-colors hover:bg-white/25"
+            className="glass flex items-center gap-1.5 rounded-full px-4 py-2 font-persian text-xs text-white transition-colors hover:bg-white/25"
           >
             <ArrowUp className="h-3.5 w-3.5" />
             بالا
