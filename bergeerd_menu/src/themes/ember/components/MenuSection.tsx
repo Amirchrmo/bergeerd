@@ -18,8 +18,6 @@ interface MenuSectionProps {
   items: MenuItem[];
   /** Stable id used as the scroll-spy target. Defaults to a slug of the title. */
   sectionId?: string;
-  /** Index of the section, shown as its number. */
-  index?: number;
 }
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
@@ -31,7 +29,7 @@ export const slugify = (s: string) =>
     .replace(/[^؀-ۿ\w-]/g, "");
 
 /**
- * A menu category: editorial heading (number, title, item count, a rule that
+ * A menu category: editorial heading (title, item count, a rule that
  * draws in on scroll) and a responsive RTL grid. Sections whose items have no
  * descriptions (add-ons such as toppings and sauces) use compact tiles.
  */
@@ -39,7 +37,6 @@ const MenuSection = ({
   title,
   items,
   sectionId,
-  index = 0,
 }: MenuSectionProps) => {
   // Ascending by order → first DOM node = highest priority (far right in RTL).
   const sortedItems = [...items].sort((a, b) => {
@@ -59,16 +56,8 @@ const MenuSection = ({
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, amount: 0.5 }}
-        className="mb-10 flex items-end gap-4 md:mb-14 md:gap-6"
+        className="mb-10 flex items-end md:mb-14"
       >
-        <motion.span
-          variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }}
-          transition={{ duration: 0.8, ease: EASE_OUT_EXPO }}
-          className="font-display text-6xl leading-none text-transparent [-webkit-text-stroke:1.5px_hsl(0_0%_100%/0.45)] md:text-8xl"
-          aria-hidden="true"
-        >
-          {toPersianDigits(String(index + 1).padStart(2, "0"))}
-        </motion.span>
         <div className="min-w-0 flex-1 pb-1">
           <div className="overflow-hidden pb-1">
             <motion.h2

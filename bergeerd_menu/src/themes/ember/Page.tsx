@@ -114,12 +114,11 @@ const Page = ({ ready, menu }: { ready: boolean; menu: BranchMenu }) => {
               </motion.p>
             </div>
 
-            {visibleSections.map((section, i) => (
+            {visibleSections.map((section) => (
               <MenuSection
                 key={section.title}
                 title={section.title}
                 items={section.items}
-                index={i}
               />
             ))}
           </div>
