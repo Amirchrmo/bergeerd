@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   motion,
   useMotionValue,
@@ -9,7 +9,9 @@ import {
   type MotionValue,
 } from "motion/react";
 import { ArrowDown, Gamepad2, Instagram } from "lucide-react";
-import { LOGO_ANIMATED, WORDMARK } from "@/assets/brand";
+import { LOGO_ANIMATED, LOGO_STILL, WORDMARK } from "@/assets/brand";
+import { mascotAnimation } from "@/lib/intro";
+import { releasePhotos } from "@/lib/photoHold";
 import { isChristmas } from "@/seasonal/season";
 import { LAYER_SPECS, LayerDefs } from "@/themes/ember/components/burger/layerArt";
 import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
@@ -19,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { instagramUrl } from "@/core/format";
 
 interface HeroProps {
-  /** True once the intro loader has finished; starts the entrance. */
+  /** True once the intro starts lifting; starts the entrance. */
   ready: boolean;
   /** The restaurant's Instagram username; the link is hidden when empty. */
   instagram: string;
@@ -52,6 +54,7 @@ const FLOATERS: {
 const Hero = ({ ready, instagram }: HeroProps) => {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
+  const mascot = useMascot();
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -149,7 +152,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
         >
           <motion.div style={{ x: logoX, y: logoY }}>
             <motion.img
-              src={LOGO_ANIMATED}
+              src={mascot}
               alt="لوگوی برگرد"
               initial={{ scale: 0.4, opacity: 0, rotate: -12 }}
               animate={show}
@@ -240,6 +243,32 @@ const Hero = ({ ready, instagram }: HeroProps) => {
     </header>
   );
 };
+
+/** Longest the menu's photos wait for the animation. */
+const PHOTO_HOLD = 5000;
+
+/**
+ * The mascot's first frame at once, then the animation when it has arrived.
+ * It starts on that same frame, so the change cannot be seen.
+ */
+function useMascot(): string {
+  const [src, setSrc] = useState(LOGO_STILL);
+  useEffect(() => {
+    let cancelled = false;
+    mascotAnimation.then((ok) => {
+      releasePhotos();
+      if (ok && !cancelled) setSrc(LOGO_ANIMATED);
+    });
+    window.addEventListener("scroll", releasePhotos, { once: true, passive: true });
+    const cap = setTimeout(releasePhotos, PHOTO_HOLD);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("scroll", releasePhotos);
+      clearTimeout(cap);
+    };
+  }, []);
+  return src;
+}
 
 /** A single illustrated ingredient drifting with the pointer. */
 function Floater({

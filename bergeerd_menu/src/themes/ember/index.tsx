@@ -1,19 +1,17 @@
-import { useState } from "react";
 import { MotionConfig } from "motion/react";
 import type { Menu } from "@/core/types";
-import Loader from "./components/Loader";
+import { useIntro } from "@/lib/intro";
 import Page from "./Page";
 
 /**
  * The original design: dark, cinematic and motion-heavy. The hero's entrance
- * starts as the loader's curtain lifts.
+ * starts as the intro (index.html) lifts.
  */
 const EmberTheme = ({ menu }: { menu: Menu }) => {
-  const [introDone, setIntroDone] = useState(false);
+  const introDone = useIntro();
 
   return (
     <MotionConfig reducedMotion="user">
-      <Loader onDone={() => setIntroDone(true)} />
       <Page ready={introDone} menu={menu} />
     </MotionConfig>
   );

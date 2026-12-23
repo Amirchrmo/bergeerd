@@ -35,6 +35,19 @@
   opacity: 0.4;
   animation-duration: 24s, 7s;
 }
+/* Phones: both sizes in one layer. Each full-screen layer costs them a redraw of
+   the whole screen on every frame. 720px is one large or two small tiles. */
+@media (hover: none), (pointer: coarse) {
+  [data-season="christmas"] body::before {
+    display: none;
+  }
+  [data-season="christmas"] body::after {
+    background:
+      url("./snow.svg") 0 0 / auto 720px,
+      url("./snow.svg") 130px 0 / auto 360px;
+    opacity: 0.55;
+  }
+}
 @keyframes xmas-fall {
   to {
     translate: 0 var(--tile);

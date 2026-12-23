@@ -12,6 +12,7 @@ import { Heart, Layers } from "lucide-react";
 import BurgerStack from "@/themes/ember/components/burger/BurgerStack";
 import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
 import { toPersianDigits } from "@/core/format";
+import { usePhotosReleased } from "@/lib/photoHold";
 import { cn } from "@/lib/utils";
 
 export interface MenuCardProps {
@@ -53,6 +54,7 @@ const MenuCard = ({
 }: MenuCardProps) => {
   const recipe = useMemo(() => parseBurgerRecipe(description), [description]);
   const reduced = useReducedMotion();
+  const photo = usePhotosReleased() ? image : "";
 
   const stageRef = useRef<HTMLDivElement>(null);
   const onScreen = useInView(stageRef, { margin: "100px 0px" });
@@ -162,8 +164,8 @@ const MenuCard = ({
           style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         >
           <motion.img
-            src={image || undefined}
-            alt={image ? imageAlt : ""}
+            src={photo || undefined}
+            alt={photo ? imageAlt : ""}
             loading="lazy"
             decoding="async"
             draggable={false}

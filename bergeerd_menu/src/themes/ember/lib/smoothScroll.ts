@@ -1,9 +1,9 @@
-import Lenis from "lenis";
+import type Lenis from "lenis";
 
 /**
  * Inertial smooth scrolling (Lenis) for mouse/trackpad users.
  * Touch devices keep native scrolling, and it is skipped entirely when the
- * visitor prefers reduced motion.
+ * visitor prefers reduced motion; neither downloads it.
  */
 let lenis: Lenis | null = null;
 
@@ -15,8 +15,15 @@ export function initSmoothScroll(): () => void {
   if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     return () => {};
   }
-  lenis = new Lenis({ autoRaf: true, lerp: 0.1 });
+  let cancelled = false;
+  import("lenis").then(
+    ({ default: Lenis }) => {
+      if (!cancelled) lenis = new Lenis({ autoRaf: true, lerp: 0.1 });
+    },
+    () => {}, // native scrolling still works
+  );
   return () => {
+    cancelled = true;
     lenis?.destroy();
     lenis = null;
   };

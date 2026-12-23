@@ -50,7 +50,7 @@ when the site had several locations.
 A temporary layer on the original colours: snow, string lights, snow caps, the
 mascot in a Santa hat, and no floating ingredients in the hero. It is on while
 `<html>` in `bergeerd_menu/index.html` has `data-season="christmas"`. Its code
-and images are all in `bergeerd_menu/src/seasonal/`, used from four places.
+and images are all in `bergeerd_menu/src/seasonal/`, used from five places.
 
 **To remove it completely** (rehearsed on 2026-12-23: builds, nothing left over,
 same pixels as the original design):
@@ -59,11 +59,13 @@ same pixels as the original design):
    reuse the theme next year.
 2. In `bergeerd_menu/`:
    - delete `src/seasonal/`
-   - `index.html`: remove ` data-season="christmas"` and the comment above it
+   - `index.html`: remove ` data-season="christmas"`, the comment above it and
+     the `[data-season="christmas"] .intro-logo` rule
    - `src/main.tsx`: remove the `christmas.css` import
-   - `src/assets/brand.ts`: export `web/mascot.webp` as `LOGO` and
-     `web/mascot-animated.webp` as `LOGO_ANIMATED`; remove the hat and
-     `isChristmas`
+   - `src/assets/brand.ts`: export the `web/` images only: `mascot-small.webp`
+     as `LOGO`, `mascot.webp` as `LOGO_LARGE`, `mascot-animated.webp` as
+     `LOGO_ANIMATED` and `mascot-still.webp` as `LOGO_STILL`; remove the hat
+     and `isChristmas`
    - `src/themes/ember/components/Hero.tsx`: remove the `isChristmas` import and
      the `!isChristmas &&` in front of `FLOATERS.map`
 3. `npm run typecheck && npm run build`, then
@@ -89,6 +91,18 @@ as it is: its burger cards only open while scrolling, and it is much slower.
 ### Images and speed
 
 Most visitors open the site on a phone, so keep downloads small.
+
+- The intro is plain HTML and CSS in `index.html`, so it is on screen before the
+  JavaScript has arrived; `src/lib/intro.ts` lifts it when the page is ready. The
+  build moves the stylesheet below it (`vite.config.ts`) so that it does not wait
+  for that either.
+- The waving mascot (`LOGO_ANIMATED`) is 255 KB and does not get smaller by
+  encoding it again. The hero shows its first frame (`LOGO_STILL`, 8 KB) until it
+  has arrived. If the animation changes, export its first frame again.
+- Menu photos wait for that animation, or for the first scroll
+  (`src/lib/photoHold.ts`).
+- Phones get no glass blur and one layer of snow instead of two. The snow made
+  the browser redraw every blur on every frame.
 
 - `src/assets/web/` holds what the site loads: photos as WebP (1200 px, quality
   85), logos as lossless WebP, the font as WOFF2. `src/assets/` keeps the

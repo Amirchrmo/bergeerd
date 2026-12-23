@@ -423,6 +423,21 @@ html.lenis body {
     pointer-events: none;
   }
 
+  /* Phones: no blur. Anything that moves over or under a blurred surface makes
+     the browser blur it again, so with the snow it ran on every frame. */
+  @media (hover: none), (pointer: coarse) {
+    .glass,
+    .glass-dark {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .glass-dark {
+      background:
+        radial-gradient(120% 80% at 0% 0%, hsl(0 0% 100% / 0.12), transparent 55%),
+        linear-gradient(160deg, hsl(20 14% 12% / 0.94), hsl(20 16% 6% / 0.92));
+    }
+  }
+
   /* Glass rim only, for opaque cards (no blur cost while scrolling). */
   .glass-rim {
     box-shadow:
@@ -451,17 +466,4 @@ html.lenis body {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: gm-serve 0.9s cubic-bezier(0.5, 0, 0.75, 0) forwards;
-}
-
-/* Loader: light sweeping across the logo. */
-@keyframes logo-shine {
-  from {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  to {
-    transform: translateX(220%) skewX(-18deg);
-  }
-}
-.logo-shine {
-  animation: logo-shine 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.55s both;
 }
