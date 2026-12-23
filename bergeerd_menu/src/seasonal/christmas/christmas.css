@@ -1,12 +1,14 @@
 /* ============================================================
-   Christmas — a temporary seasonal layer over every design.
+   Christmas — a temporary seasonal layer over the original design.
 
    Switch: the data-season="christmas" attribute on <html> in
    index.html. Every rule here is scoped to it, so without the
    attribute this file does nothing and the site is the original.
+   Components read the same switch from seasonal/season.ts for the
+   mascot's hat and to leave out the hero's floating ingredients.
 
-   Symbols only: snow, lights, snow caps and the mascot's hat, on
-   the original colours. Nothing here may change layout.
+   Symbols only: snow, lights, snow caps and the hat, on the
+   original colours. Nothing here may change layout.
    ============================================================ */
 
 /* ---------------- falling snow (every page) ----------------
@@ -33,11 +35,6 @@
   opacity: 0.4;
   animation-duration: 24s, 7s;
 }
-/* White snow would not show on the light design. */
-[data-season="christmas"][data-theme="paper"] body::before,
-[data-season="christmas"][data-theme="paper"] body::after {
-  background-image: url("./snow-paper.svg");
-}
 @keyframes xmas-fall {
   to {
     translate: 0 var(--tile);
@@ -52,18 +49,6 @@
   }
 }
 
-/* ---------------- the mascot's Santa hat ---------------- */
-[data-season="christmas"] img[src*="LOGO-header"] {
-  content: url("./mascot-hat.webp");
-}
-[data-season="christmas"] img[src*="bergerd1"] {
-  content: url("./mascot-hat-animated.webp");
-}
-/* The white mascot needs a backing to show on the light design. */
-[data-season="christmas"][data-theme="paper"] img[src*="LOGO-header"] {
-  background-color: hsl(var(--primary));
-}
-
 /* ---------------- string lights, and snowy hills in the hero ---------------- */
 [data-season="christmas"] header > .bg-brand {
   background-image: url("./lights.svg"), url("./hills.svg");
@@ -72,9 +57,7 @@
   background-repeat: repeat-x, no-repeat;
 }
 [data-season="christmas"] header > .bg-brand::before,
-[data-season="christmas"] header > .bg-brand::after,
-[data-season="christmas"][data-theme="paper"] .min-h-screen > header::before,
-[data-season="christmas"][data-theme="paper"] .min-h-screen > header::after {
+[data-season="christmas"] header > .bg-brand::after {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -83,18 +66,9 @@
   background: url("./lights-lit.svg") 50% 0 / 320px 128px repeat-x;
   animation: xmas-twinkle 1.8s ease-in-out infinite alternate;
 }
-[data-season="christmas"] header > .bg-brand::after,
-[data-season="christmas"][data-theme="paper"] .min-h-screen > header::after {
+[data-season="christmas"] header > .bg-brand::after {
   background-position-y: -64px;
   animation-delay: -1.8s;
-}
-[data-season="christmas"][data-theme="paper"] .min-h-screen > header::before,
-[data-season="christmas"][data-theme="paper"] .min-h-screen > header::after {
-  top: 2.25rem;
-}
-[data-season="christmas"][data-theme="paper"] .min-h-screen > header {
-  position: relative;
-  background: url("./lights.svg") 50% 2.25rem / 320px 64px repeat-x;
 }
 @keyframes xmas-twinkle {
   from {
@@ -126,20 +100,11 @@
     radial-gradient(circle at 50% -26px, #cfe4e4 53px, transparent 54px) 21px 0 / 94px 40px repeat-x,
     linear-gradient(180deg, hsl(0 84% 38%), hsl(0 80% 28%)) !important;
 }
-/* Snow on the paper design's awning. */
-[data-season="christmas"] header > .paper-awning {
-  background:
-    radial-gradient(circle at 50% -8px, #fff 18px, transparent 19px) 0 0 / 32px 20px repeat-x,
-    radial-gradient(circle at 50% -14px, #fff 31px, transparent 32px) 9px 0 / 74px 20px repeat-x,
-    repeating-linear-gradient(90deg, hsl(var(--primary)) 0 1.5rem, hsl(var(--card)) 1.5rem 3rem);
-}
 @media (prefers-reduced-motion: reduce) {
   [data-season="christmas"] body::before,
   [data-season="christmas"] body::after {
     display: none;
   }
-  [data-season="christmas"] .min-h-screen > header::before,
-  [data-season="christmas"] .min-h-screen > header::after,
   [data-season="christmas"] header > .bg-brand::before,
   [data-season="christmas"] header > .bg-brand::after {
     animation: none;

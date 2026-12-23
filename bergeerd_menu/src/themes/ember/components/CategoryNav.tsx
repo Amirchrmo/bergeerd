@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import LOGOSmall from "@/assets/LOGO-header.png";
+import { LOGO } from "@/assets/brand";
 import { Gamepad2 } from "lucide-react";
 import { scrollToId, scrollToTop } from "@/themes/ember/lib/smoothScroll";
 
@@ -95,7 +95,7 @@ const CategoryNav = ({ categories }: CategoryNavProps) => {
               aria-label="بازگشت به بالا"
             >
               <img
-                src={LOGOSmall}
+                src={LOGO}
                 alt="برگرد"
                 className="h-9 w-9 rounded-full bg-brand object-contain p-1"
               />

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import logo from "@/assets/LOGO-header.png";
-import wordmark from "@/assets/LOGO-title.png";
+import { LOGO, WORDMARK } from "@/assets/brand";
 
 interface LoaderProps {
   /** Called once the curtain has started lifting. */
@@ -67,7 +66,7 @@ const Loader = ({ onDone }: LoaderProps) => {
           className="glass grid h-40 w-40 place-items-center overflow-hidden rounded-full md:h-48 md:w-48"
         >
           <img
-            src={logo}
+            src={LOGO}
             alt="برگرد"
             decoding="async"
             className="h-[78%] w-[78%] object-contain drop-shadow-[0_12px_18px_rgba(60,0,0,0.45)]"
@@ -80,7 +79,7 @@ const Loader = ({ onDone }: LoaderProps) => {
 
         <div className="mt-6 overflow-hidden">
           <motion.img
-            src={wordmark}
+            src={WORDMARK}
             alt="Bergeerd"
             decoding="async"
             initial={{ y: "110%" }}

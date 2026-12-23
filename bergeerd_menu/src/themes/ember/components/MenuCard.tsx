@@ -35,6 +35,8 @@ const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
  * to reach the middle quarter of the screen.
  */
 const FOCUS_BAND = "-38% 0px -38% 0px";
+/** Set once something has faded out, so its glass blur stops costing work. */
+const HIDDEN = { visibility: "hidden" } as const;
 
 /**
  * Menu card.
@@ -61,6 +63,7 @@ const MenuCard = ({
 
   const stageRef = useRef<HTMLDivElement>(null);
   const inFocus = useInView(stageRef, { margin: FOCUS_BAND });
+  const onScreen = useInView(stageRef, { margin: "100px 0px" });
   // The visitor's own open/closed choice; null = follow the scroll.
   const [choice, setChoice] = useState<boolean | null>(null);
   useEffect(() => setChoice(null), [inFocus]);
@@ -172,8 +175,8 @@ const MenuCard = ({
           style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         >
           <motion.img
-            src={image}
-            alt={imageAlt}
+            src={image || undefined}
+            alt={image ? imageAlt : ""}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -184,120 +187,135 @@ const MenuCard = ({
           />
         </motion.div>
 
-        {/* bottom scrim (always) */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/25" />
+        {/* Everything over the photo. Off-screen cards skip it entirely: glass
+            blurs and the burger's many layers are what phones struggle with. */}
+        <div className="absolute inset-0 [content-visibility:auto]">
+          {/* bottom scrim (always) */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/25" />
 
-        {/* pointer glare */}
-        <motion.div
-          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-          style={{ background: glare }}
-        />
-
-        {/* darkening + ember glow when open */}
-        {recipe && (
+          {/* pointer glare */}
           <motion.div
-            className="pointer-events-none absolute inset-0"
-            initial={false}
-            animate={{ opacity: open ? 1 : 0 }}
-            transition={{ duration: open ? 0.45 : 0.5, delay: open ? 0 : 0.3 }}
-            style={{
-              background:
-                "radial-gradient(60% 55% at 34% 52%, hsl(8 85% 32% / 0.55), transparent 70%), linear-gradient(hsl(20 30% 4% / 0.82), hsl(20 30% 4% / 0.9))",
-            }}
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            style={{ background: glare }}
           />
-        )}
 
-        {/* exploded burger */}
-        {recipe && mounted && (
-          <motion.div
-            className="pointer-events-none absolute inset-y-[4%] left-[3%]"
-            initial={{ opacity: 0, y: 26, scale: 0.88 }}
-            animate={
-              open
-                ? { opacity: 1, y: 0, scale: 1 }
-                : { opacity: 0, y: 14, scale: 0.94 }
-            }
-            transition={
-              open
-                ? { duration: 0.4, ease: EASE_OUT_EXPO }
-                : // Let the layers fall back together before fading out.
-                  { duration: 0.35, delay: 0.38, ease: "easeIn" }
-            }
-          >
-            <BurgerStack
-              recipe={recipe}
-              open={open}
-              viewHeight={340}
-              maxGap={26}
-              labels="side"
-              parallax={sx}
-              className="h-full"
+          {/* darkening + ember glow when open */}
+          {recipe && (
+            <motion.div
+              className="pointer-events-none absolute inset-0"
+              initial={false}
+              animate={{ opacity: open ? 1 : 0 }}
+              transition={{ duration: open ? 0.45 : 0.5, delay: open ? 0 : 0.3 }}
+              style={{
+                background:
+                  "radial-gradient(60% 55% at 34% 52%, hsl(8 85% 32% / 0.55), transparent 70%), linear-gradient(hsl(20 30% 4% / 0.82), hsl(20 30% 4% / 0.9))",
+              }}
             />
-          </motion.div>
-        )}
-
-        {/* category */}
-        <span className="glass pointer-events-none absolute right-3 top-3 rounded-full px-3 py-1 font-body text-[11px] font-medium text-white">
-          {category}
-        </span>
-
-        {/* like */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleLike();
-          }}
-          aria-label={liked ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
-          aria-pressed={liked}
-          className={cn(
-            "glass absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full text-white transition-colors duration-300",
-            liked && "bg-primary",
           )}
-        >
-          <motion.span
-            key={liked ? "on" : "off"}
-            initial={{ scale: 0.6 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 14 }}
-          >
-            <Heart className={cn("h-4 w-4", liked && "fill-current")} />
-          </motion.span>
-        </button>
 
-        {/* interaction hint */}
-        {recipe && (
-          <motion.span
-            className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white"
-            animate={{ opacity: open ? 0 : 1, y: open ? 8 : 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inset-0 animate-ping-slow rounded-full bg-primary" />
-              <span className="relative h-2 w-2 rounded-full bg-primary" />
-            </span>
-            <Layers className="h-3.5 w-3.5" />
-            <span>بزن تا باز شه</span>
-          </motion.span>
-        )}
+          {/* exploded burger */}
+          {recipe && mounted && (
+            <motion.div
+              className="pointer-events-none absolute inset-y-[4%] left-[3%]"
+              initial={{ opacity: 0, y: 26, scale: 0.88 }}
+              animate={
+                open
+                  ? { opacity: 1, y: 0, scale: 1, visibility: "visible" }
+                  : { opacity: 0, y: 14, scale: 0.94, transitionEnd: HIDDEN }
+              }
+              transition={
+                open
+                  ? { duration: 0.4, ease: EASE_OUT_EXPO }
+                  : // Let the layers fall back together before fading out.
+                    { duration: 0.35, delay: 0.38, ease: "easeIn" }
+              }
+            >
+              <BurgerStack
+                recipe={recipe}
+                open={open}
+                viewHeight={340}
+                maxGap={26}
+                labels="side"
+                parallax={sx}
+                className="h-full"
+              />
+            </motion.div>
+          )}
 
-        {/* close hint */}
-        {recipe && (
-          <motion.span
-            className="glass pointer-events-none absolute bottom-3 right-3 rounded-full px-3 py-1.5 font-body text-[11px] text-white/90"
-            initial={false}
-            animate={{ opacity: open ? 1 : 0 }}
-            transition={{ duration: 0.3, delay: open ? 0.6 : 0 }}
-          >
-            بزن تا جمع شه
-          </motion.span>
-        )}
-
-        {recipe?.withFries && (
-          <span className="glass pointer-events-none absolute bottom-3 left-3 rounded-full px-2.5 py-1 font-body text-[11px] text-gold">
-            + سیب‌زمینی
+          {/* category */}
+          <span className="glass pointer-events-none absolute right-3 top-3 rounded-full px-3 py-1 font-body text-[11px] font-medium text-white">
+            {category}
           </span>
-        )}
+
+          {/* like */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleLike();
+            }}
+            aria-label={liked ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
+            aria-pressed={liked}
+            className={cn(
+              "glass absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full text-white transition-colors duration-300",
+              liked && "bg-primary",
+            )}
+          >
+            <motion.span
+              key={liked ? "on" : "off"}
+              initial={{ scale: 0.6 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 500, damping: 14 }}
+            >
+              <Heart className={cn("h-4 w-4", liked && "fill-current")} />
+            </motion.span>
+          </button>
+
+          {/* interaction hint */}
+          {recipe && (
+            <motion.span
+              className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white"
+              animate={
+                open
+                  ? { opacity: 0, y: 8, transitionEnd: HIDDEN }
+                  : { opacity: 1, y: 0, visibility: "visible" }
+              }
+              transition={{ duration: 0.3 }}
+            >
+              <span className="relative flex h-2 w-2">
+                {/* Browsers run endless animations in skipped content on the main thread. */}
+                {onScreen && (
+                  <span className="absolute inset-0 animate-ping-slow rounded-full bg-primary" />
+                )}
+                <span className="relative h-2 w-2 rounded-full bg-primary" />
+              </span>
+              <Layers className="h-3.5 w-3.5" />
+              <span>بزن تا باز شه</span>
+            </motion.span>
+          )}
+
+          {/* close hint */}
+          {recipe && (
+            <motion.span
+              className="glass pointer-events-none absolute bottom-3 right-3 rounded-full px-3 py-1.5 font-body text-[11px] text-white/90"
+              initial={false}
+              animate={
+                open
+                  ? { opacity: 1, visibility: "visible" }
+                  : { opacity: 0, transitionEnd: HIDDEN }
+              }
+              transition={{ duration: 0.3, delay: open ? 0.6 : 0 }}
+            >
+              بزن تا جمع شه
+            </motion.span>
+          )}
+
+          {recipe?.withFries && (
+            <span className="glass pointer-events-none absolute bottom-3 left-3 rounded-full px-2.5 py-1 font-body text-[11px] text-gold">
+              + سیب‌زمینی
+            </span>
+          )}
+        </div>
       </div>
 
       {/* ---------- body ---------- */}

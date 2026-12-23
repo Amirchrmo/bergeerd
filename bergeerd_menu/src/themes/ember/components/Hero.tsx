@@ -9,8 +9,8 @@ import {
   type MotionValue,
 } from "motion/react";
 import { ArrowDown, Gamepad2, Instagram } from "lucide-react";
-import LOGOHeader from "@/assets/bergerd1 tp.gif";
-import LOGOTITLE from "@/assets/LOGO-title.png";
+import { LOGO_ANIMATED, WORDMARK } from "@/assets/brand";
+import { isChristmas } from "@/seasonal/season";
 import { LAYER_SPECS, LayerDefs } from "@/themes/ember/components/burger/layerArt";
 import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
 import { scrollToId } from "@/themes/ember/lib/smoothScroll";
@@ -21,7 +21,7 @@ import { instagramUrl } from "@/core/format";
 interface HeroProps {
   /** True once the intro loader has finished; starts the entrance. */
   ready: boolean;
-  /** The branch's Instagram username; the link is hidden when empty. */
+  /** The restaurant's Instagram username; the link is hidden when empty. */
   instagram: string;
 }
 
@@ -136,10 +136,11 @@ const Hero = ({ ready, instagram }: HeroProps) => {
           )}
         </motion.nav>
 
-        {/* floating ingredients */}
-        {FLOATERS.map((f, i) => (
-          <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
-        ))}
+        {/* floating ingredients; part of the original design, off at Christmas */}
+        {!isChristmas &&
+          FLOATERS.map((f, i) => (
+            <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
+          ))}
 
         {/* content */}
         <motion.div
@@ -148,7 +149,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
         >
           <motion.div style={{ x: logoX, y: logoY }}>
             <motion.img
-              src={LOGOHeader}
+              src={LOGO_ANIMATED}
               alt="لوگوی برگرد"
               initial={{ scale: 0.4, opacity: 0, rotate: -12 }}
               animate={show}
@@ -163,7 +164,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
 
           <div className="overflow-hidden">
             <motion.img
-              src={LOGOTITLE}
+              src={WORDMARK}
               alt="برگرد — Bergeerd"
               initial={{ y: "110%" }}
               animate={show}

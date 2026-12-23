@@ -1,15 +1,8 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { FALLBACK_MENU } from "./fallback";
-import type { Branch, BranchMenu, MenuItem, MenuSectionData } from "./types";
-
-/**
- * Branch-aware menu data for every theme.
- *
- * The site root (bergeerd.ir/) shows the default branch, which is what the
- * printed QR codes open; bergeerd.ir/<slug> shows any other active branch.
- * Both load GET {VITE_API_URL}/branches/<slug|default>/menu.
- */
+import type { Contact, Menu, MenuItem, MenuSectionData } from "./types";
 
 // e.g. "/api" in production, "http://localhost:8080/api" in development.
 const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
@@ -31,11 +24,7 @@ interface ApiSection {
   items: ApiMenuItem[];
 }
 
-interface ApiBranch {
-  slug: string;
-  name: string;
-  theme: string;
-  is_default: boolean;
+interface ApiContact {
   address: string;
   phone: string;
   hours: string;
@@ -44,41 +33,14 @@ interface ApiBranch {
   instagram: string;
 }
 
-/** The requested branch does not exist (or is not active). */
-export class BranchNotFoundError extends Error {}
-
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/**
- * The branch a URL path asks for: undefined for the site root (the default
- * branch), null when the path cannot name a branch.
- */
-export function branchSlugFromPath(path: string): string | undefined | null {
-  const parts = path.split("/").filter(Boolean);
-  if (parts.length === 0 || (parts.length === 1 && parts[0] === "index.html")) {
-    return undefined;
-  }
-  const slug = parts.length === 1 ? parts[0].toLowerCase() : "";
-  return SLUG.test(slug) ? slug : null;
-}
-
-/** The root, and the default branch's own slug, never show an empty page. */
-function hasFallback(slug: string | undefined): boolean {
-  return slug === undefined || slug === FALLBACK_MENU.branch.slug;
-}
-
-function mapBranch(b: ApiBranch): Branch {
+function mapContact(c: ApiContact): Contact {
   return {
-    slug: b.slug,
-    name: b.name,
-    theme: b.theme,
-    isDefault: b.is_default,
-    address: b.address ?? "",
-    phone: b.phone ?? "",
-    hours: b.hours ?? "",
-    mapUrl: b.map_url ?? "",
-    mapEmbedUrl: b.map_embed_url ?? "",
-    instagram: b.instagram ?? "",
+    address: c.address ?? "",
+    phone: c.phone ?? "",
+    hours: c.hours ?? "",
+    mapUrl: c.map_url ?? "",
+    mapEmbedUrl: c.map_embed_url ?? "",
+    instagram: c.instagram ?? "",
   };
 }
 
@@ -104,46 +66,61 @@ function mapSections(sections: ApiSection[]): MenuSectionData[] {
   }));
 }
 
-async function fetchBranchMenu(slug: string | undefined): Promise<BranchMenu> {
+async function fetchMenu(): Promise<Menu> {
   try {
     if (!API_URL) throw new Error("VITE_API_URL is not set");
     // no-store: always hit the network so admin edits show up on refetch.
-    const res = await fetch(`${API_URL}/branches/${slug ?? "default"}/menu`, {
+    // The path is the one older copies of the site use as well.
+    const res = await fetch(`${API_URL}/branches/default/menu`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
-    if (res.status === 404) throw new BranchNotFoundError(slug);
     if (!res.ok) throw new Error(`menu API returned ${res.status}`);
     const { data } = (await res.json()) as {
-      data: { branch: ApiBranch; sections: ApiSection[] };
+      data: { branch: ApiContact; sections: ApiSection[] };
     };
-    const menu = { branch: mapBranch(data.branch), sections: mapSections(data.sections) };
-    // As before branches: an empty default menu falls back to the static one.
-    if (menu.branch.isDefault && menu.sections.length === 0) {
-      return { ...menu, sections: FALLBACK_MENU.sections };
-    }
-    return menu;
+    const sections = mapSections(data.sections);
+    return {
+      contact: mapContact(data.branch),
+      sections: sections.length > 0 ? sections : FALLBACK_MENU.sections,
+    };
   } catch (err) {
-    if (hasFallback(slug)) {
-      console.warn("[menu] API unavailable, using static fallback:", err);
-      return FALLBACK_MENU;
-    }
-    throw err;
+    console.warn("[menu] API unavailable, using static fallback:", err);
+    return FALLBACK_MENU;
   }
 }
 
 /**
- * Loads a branch's menu. The root renders the static copy instantly while the
- * API loads; staleTime 0 + refetchOnWindowFocus make admin edits appear as
- * soon as the visitor returns to the tab.
+ * What the page shows until the API answers: the static menu without its
+ * photos, so phones do not download a set that is replaced a moment later.
+ * If the answer takes longer than PHOTO_WAIT, the static photos are shown.
  */
-export function useBranchMenu(slug: string | undefined) {
-  return useQuery({
-    queryKey: ["branch-menu", slug ?? "default"],
-    queryFn: () => fetchBranchMenu(slug),
-    initialData: hasFallback(slug) ? FALLBACK_MENU : undefined,
+const PHOTO_WAIT = 3000;
+const PENDING_MENU: Menu = {
+  ...FALLBACK_MENU,
+  sections: FALLBACK_MENU.sections.map((s) => ({
+    ...s,
+    items: s.items.map((it) => ({ ...it, image: "" })),
+  })),
+};
+
+/**
+ * Loads the menu. The page renders instantly from the static copy; staleTime 0
+ * + refetchOnWindowFocus make admin edits appear as soon as the visitor
+ * returns to the tab.
+ */
+export function useMenu(): Menu {
+  const { data } = useQuery({
+    queryKey: ["menu"],
+    queryFn: fetchMenu,
+    initialData: PENDING_MENU,
     staleTime: 0,
     refetchOnWindowFocus: true,
-    retry: (failures, err) => !(err instanceof BranchNotFoundError) && failures < 1,
   });
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWaited(true), PHOTO_WAIT);
+    return () => clearTimeout(t);
+  }, []);
+  return waited && data === PENDING_MENU ? FALLBACK_MENU : data;
 }

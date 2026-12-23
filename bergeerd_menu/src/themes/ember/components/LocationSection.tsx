@@ -1,13 +1,13 @@
 import { Clock, MapPin, Navigation, Phone } from "lucide-react";
 import { telHref } from "@/core/format";
-import type { Branch } from "@/core/types";
+import type { Contact } from "@/core/types";
 
 /**
- * "Visit us" section: the branch's map embed and contact cards. Parts the
- * branch has no details for are left out.
+ * "Visit us" section: the map embed and contact cards. Parts without details
+ * are left out.
  */
-const LocationSection = ({ branch }: { branch: Branch }) => {
-  const { address, phone, hours, mapUrl, mapEmbedUrl } = branch;
+const LocationSection = ({ contact }: { contact: Contact }) => {
+  const { address, phone, hours, mapUrl, mapEmbedUrl } = contact;
   if (!address && !phone && !hours && !mapEmbedUrl) return null;
 
   return (

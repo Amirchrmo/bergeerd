@@ -87,7 +87,7 @@ const MenuSection = ({
           className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4"
         >
           {sortedItems.map((item, i) => (
-            <CompactItem key={`${item.id}-${i}`} item={item} index={i} />
+            <CompactItem key={`${item.name}-${i}`} item={item} index={i} />
           ))}
         </div>
       ) : (
@@ -101,7 +101,7 @@ const MenuSection = ({
         >
           {sortedItems.map((item, i) => (
             <MenuCard
-              key={`${item.id}-${i}`}
+              key={`${item.name}-${i}`}
               name={item.name}
               description={item.description}
               price={item.price}
@@ -131,8 +131,8 @@ function CompactItem({ item, index }: { item: MenuItem; index: number }) {
     >
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl md:h-16 md:w-16">
         <img
-          src={item.image}
-          alt={item.imageAlt}
+          src={item.image || undefined}
+          alt={item.image ? item.imageAlt : ""}
           loading="lazy"
           decoding="async"
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:rotate-3 group-hover:scale-110"

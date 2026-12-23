@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: "Rezvan";
-  src: url("./assets/Rezvan.ttf") format("truetype");
+  src: url("./assets/web/Rezvan.woff2") format("woff2");
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -12,9 +12,7 @@
 
 /* ============================================================
    Bergeerd — site-wide styles.
-   The :root tokens below are the default ("ember") design: dark,
-   warm and cinematic. Other designs override the tokens they need
-   under html[data-theme="<key>"] (see each theme in src/themes).
+   The :root tokens below are the design: dark, warm and cinematic.
    All colors are HSL tokens.
    ============================================================ */
 

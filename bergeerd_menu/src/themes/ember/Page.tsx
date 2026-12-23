@@ -12,7 +12,7 @@ import Footer from "@/themes/ember/components/Footer";
 import { useScrollReveal } from "@/themes/ember/hooks/useScrollReveal";
 import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
 import { initSmoothScroll } from "@/themes/ember/lib/smoothScroll";
-import type { BranchMenu } from "@/core/types";
+import type { Menu } from "@/core/types";
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 
@@ -20,8 +20,8 @@ const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
  * The page: Hero → ingredient marquee → sticky category nav + menu
  * sections → entertainment game → location → footer.
  */
-const Page = ({ ready, menu }: { ready: boolean; menu: BranchMenu }) => {
-  const { branch, sections } = menu;
+const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
+  const { contact, sections } = menu;
   useScrollReveal();
   useEffect(() => initSmoothScroll(), []);
 
@@ -63,7 +63,7 @@ const Page = ({ ready, menu }: { ready: boolean; menu: BranchMenu }) => {
 
   return (
     <div className="grain relative min-h-screen bg-background">
-      <Hero ready={ready} instagram={branch.instagram} />
+      <Hero ready={ready} instagram={contact.instagram} />
 
       <CategoryNav categories={navCategories} />
 
@@ -129,9 +129,9 @@ const Page = ({ ready, menu }: { ready: boolean; menu: BranchMenu }) => {
       <GameSection />
 
       {/* Location */}
-      <LocationSection branch={branch} />
+      <LocationSection contact={contact} />
 
-      <Footer branch={branch} />
+      <Footer contact={contact} />
     </div>
   );
 };

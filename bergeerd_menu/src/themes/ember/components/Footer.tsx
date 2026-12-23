@@ -1,11 +1,11 @@
 import { Instagram, Phone, MapPin, Heart, ArrowUp, Gamepad2 } from "lucide-react";
-import LOGOFooter from "@/assets/LOGO-header.png";
+import { LOGO } from "@/assets/brand";
 import { scrollToId, scrollToTop } from "@/themes/ember/lib/smoothScroll";
 import { instagramUrl, telHref, toPersianDigits } from "@/core/format";
-import type { Branch } from "@/core/types";
+import type { Contact } from "@/core/types";
 
-const Footer = ({ branch }: { branch: Branch }) => {
-  const { address, phone, mapUrl, instagram } = branch;
+const Footer = ({ contact }: { contact: Contact }) => {
+  const { address, phone, mapUrl, instagram } = contact;
   const scrollTop = scrollToTop;
   const goGame = () => scrollToId("entertainment");
 
@@ -25,7 +25,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
           {/* Brand */}
           <div className="flex flex-col items-center text-center md:items-start md:text-right">
             <img
-              src={LOGOFooter}
+              src={LOGO}
               alt="برگرد"
               className="h-16 w-16 rounded-full object-cover ring-2 ring-white/40"
             />
