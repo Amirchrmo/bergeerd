@@ -251,7 +251,7 @@ function Label({
       <span
         dir="rtl"
         className={cn(
-          "rounded-full border border-white/10 bg-black/55 font-body font-medium leading-none text-cream backdrop-blur-sm",
+          "rounded-full border border-white/10 bg-black/55 font-body font-medium leading-none text-cream [@media(hover:hover)]:backdrop-blur-sm",
           large
             ? "px-3 py-1.5 text-xs md:px-4 md:py-2 md:text-sm"
             : "px-2.5 py-1 text-[11px] sm:text-xs",

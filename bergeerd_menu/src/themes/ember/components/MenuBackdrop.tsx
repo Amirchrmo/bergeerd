@@ -1,4 +1,4 @@
-import { LOGO } from "@/assets/brand";
+import { LOGO, LOGO_LARGE } from "@/assets/brand";
 
 /**
  * Brand-red panel behind the menu, with the mascot logo as a large
@@ -15,12 +15,16 @@ const MenuBackdrop = () => (
     <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_30%,hsl(2_95%_52%),transparent_70%)]" />
     <div className="halftone absolute inset-0 opacity-40" />
     <div className="sticky top-0 grid h-[100svh] w-full place-items-center">
-      <img
-        src={LOGO}
-        alt=""
-        decoding="async"
-        className="w-[min(92vw,720px)] -rotate-6 object-contain opacity-[0.13] [will-change:transform]"
-      />
+      {/* So faint that phones can use the small logo they already have. */}
+      <picture className="contents">
+        <source media="(max-width: 767px)" srcSet={LOGO} />
+        <img
+          src={LOGO_LARGE}
+          alt=""
+          decoding="async"
+          className="w-[min(92vw,720px)] -rotate-6 object-contain opacity-[0.13] [will-change:transform]"
+        />
+      </picture>
     </div>
     <Vignette />
   </div>
