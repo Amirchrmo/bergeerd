@@ -89,7 +89,7 @@ deploy_menu() {
 
   local code live
   code=$(http_code "$SITE/")
-  live=$(curl -s "$SITE/version.txt")
+  live=$(curl -s "$SITE/version.txt?$stamp") # the CDN caches the bare URL
   echo "deploy menu: $SITE -> HTTP $code, version $live"
   if [[ "$code" != "200" || "$live" != "$ver" ]]; then
     echo "deploy menu: verification failed; roll back with deploy/rollback.sh" >&2
