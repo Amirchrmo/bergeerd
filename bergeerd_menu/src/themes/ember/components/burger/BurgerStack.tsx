@@ -13,7 +13,10 @@ type LabelMode = "side" | "alternate" | "none";
 
 interface BurgerStackProps {
   recipe: BurgerRecipe;
-  /** Spring mode: animate between stacked (false) and exploded (true). */
+  /**
+   * Spring mode: animate between stacked (false) and exploded (true). The
+   * first render shows the current state without animating.
+   */
   open?: boolean;
   /** Scrub mode: 0 = stacked, 1 = exploded. Takes precedence over `open`. */
   progress?: MotionValue<number>;
@@ -176,7 +179,7 @@ function Layer({ placed, i, n, open, progress, parallax, id }: LayerProps) {
 
   return (
     <motion.g
-      initial={{ y: placed.stacked }}
+      initial={false}
       animate={{ y: open ? placed.exploded : placed.stacked }}
       transition={
         open
@@ -276,7 +279,7 @@ function Label({
     <motion.div
       className="pointer-events-none absolute"
       style={style}
-      initial={{ opacity: 0, x: toLeft ? 10 : -10 }}
+      initial={false}
       animate={open ? { opacity: 1, x: 0 } : { opacity: 0, x: toLeft ? 6 : -6 }}
       transition={
         open

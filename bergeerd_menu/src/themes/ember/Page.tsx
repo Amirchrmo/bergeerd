@@ -109,8 +109,8 @@ const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
                 transition={{ duration: 0.8, delay: 0.3 }}
                 className="mt-3 max-w-md font-body text-sm leading-7 text-white/85 md:text-base"
               >
-                اسکرول کن تا لایه‌های هر برگر خودشون از هم باز بشن؛ برای جمع
-                کردنش روی عکس بزن.
+                لایه‌های هر برگر رو باز کردیم تا ببینی توش چیه؛ برای جمع کردنش و
+                دیدن عکس، روش بزن.
               </motion.p>
             </div>
 

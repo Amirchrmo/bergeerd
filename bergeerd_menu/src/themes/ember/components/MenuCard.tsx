@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   motion,
   useInView,
@@ -30,23 +30,16 @@ export interface MenuCardProps {
 }
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-/**
- * The band of the viewport in which a burger opens by itself: its photo has
- * to reach the middle quarter of the screen.
- */
-const FOCUS_BAND = "-38% 0px -38% 0px";
 /** Set once something has faded out, so its glass blur stops costing work. */
 const HIDDEN = { visibility: "hidden" } as const;
 
 /**
  * Menu card.
  *
- * Burgers and sandwiches open into an exploded view of their layers by
- * themselves as they scroll through the middle of the screen, and fall back
- * together as they leave it. A click or tap (or Enter/Space) collapses an
- * open burger and opens a closed one; that choice holds until the card
- * leaves the band. Every card also has a pointer-driven tilt and photo
- * parallax, plus the "like" heart.
+ * Burgers and sandwiches show an exploded view of their layers from the
+ * start. Only a click or tap (or Enter/Space) collapses one, which reveals
+ * its photo, or opens it again; scrolling never does. Every card also has a
+ * pointer-driven tilt and photo parallax, plus the "like" heart.
  */
 const MenuCard = ({
   name,
@@ -62,18 +55,12 @@ const MenuCard = ({
   const reduced = useReducedMotion();
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const inFocus = useInView(stageRef, { margin: FOCUS_BAND });
   const onScreen = useInView(stageRef, { margin: "100px 0px" });
-  // The visitor's own open/closed choice; null = follow the scroll.
-  const [choice, setChoice] = useState<boolean | null>(null);
-  useEffect(() => setChoice(null), [inFocus]);
-  const open = !!recipe && (choice ?? inFocus);
-
-  // The burger illustration is only mounted after the first interaction.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    if (open) setMounted(true);
-  }, [open]);
+  // Drawing every burger at once would slow down the first load, so each one is
+  // drawn (already open) while its card is still about two screens away.
+  const near = useInView(stageRef, { margin: "1600px 0px", once: true });
+  const [collapsed, setCollapsed] = useState(false);
+  const open = !!recipe && !collapsed;
 
   const [liked, setLiked] = useState(
     () => typeof window !== "undefined" && !!getLikes()[name],
@@ -108,7 +95,7 @@ const MenuCard = ({
   const glare = useMotionTemplate`radial-gradient(420px circle at ${glowX}% ${glowY}%, hsl(0 0% 100% / 0.16), transparent 45%)`;
 
   /* ---- open / close ---- */
-  const toggle = () => setChoice(!open);
+  const toggle = () => setCollapsed(open);
 
   const onPointerLeave = () => {
     px.set(0);
@@ -182,6 +169,7 @@ const MenuCard = ({
             draggable={false}
             className="absolute inset-[-14px] h-[calc(100%+28px)] w-[calc(100%+28px)] max-w-none object-cover"
             style={{ x: photoX, y: photoY }}
+            initial={false}
             animate={{ scale: open ? 1.14 : 1 }}
             transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
           />
@@ -214,10 +202,10 @@ const MenuCard = ({
           )}
 
           {/* exploded burger */}
-          {recipe && mounted && (
+          {recipe && near && (
             <motion.div
               className="pointer-events-none absolute inset-y-[4%] left-[3%]"
-              initial={{ opacity: 0, y: 26, scale: 0.88 }}
+              initial={false}
               animate={
                 open
                   ? { opacity: 1, y: 0, scale: 1, visibility: "visible" }
@@ -275,6 +263,7 @@ const MenuCard = ({
           {recipe && (
             <motion.span
               className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white"
+              initial={false}
               animate={
                 open
                   ? { opacity: 0, y: 8, transitionEnd: HIDDEN }
