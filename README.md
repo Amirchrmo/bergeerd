@@ -37,45 +37,54 @@ and holds the offline copy (`fallback.ts`). The site renders that copy at once
 while the API loads and keeps showing it if the API is unreachable, so a
 scanned QR code always opens a menu. Its prices are only as recent as the file.
 
-The site used to have several locations, each with its own page and design.
-Only the original one is left. The database still holds the former Tehran
-menu (`branches`, `categories` and `menu_items` with that `branch_id`); the API
-never serves it. The contact details on the site (address, phone, hours, map,
-Instagram) are fields of the default record in `branches`.
+Burger and sandwich cards show their layers from the start. Only a click or tap
+closes one (and opens it again); scrolling never does. This is part of the
+site, not of the Christmas theme (`MenuCard.tsx`).
 
-### Christmas theme, and going back to the original design
+There is one menu. The contact details on the site (address, phone, hours,
+map, Instagram) are fields of the only record in `branches`, a collection from
+when the site had several locations.
+
+### Christmas theme, and removing it
 
 A temporary layer on the original colours: snow, string lights, snow caps, the
-mascot in a Santa hat, and no floating ingredients in the hero. The single
-switch is the `data-season="christmas"` attribute on `<html>` in
-`bergeerd_menu/index.html`. Everything seasonal is in
-`bergeerd_menu/src/seasonal/` and does nothing without the attribute; the
-original design, floating ingredients included, is what is left.
+mascot in a Santa hat, and no floating ingredients in the hero. It is on while
+`<html>` in `bergeerd_menu/index.html` has `data-season="christmas"`. Its code
+and images are all in `bergeerd_menu/src/seasonal/`, used from four places.
 
-**After Christmas:**
+**To remove it completely** (rehearsed on 2026-12-23: builds, nothing left over,
+same pixels as the original design):
 
-1. In `bergeerd_menu/index.html`, change `<html lang="fa" dir="rtl" data-season="christmas">`
-   to `<html lang="fa" dir="rtl">`. Commit and push to `main`.
-2. Run `deploy/deploy.sh menu`.
-3. Compare the live site with the reference below on a phone and a desktop
-   width: no snow, lights, hills, snow caps or hat; six floating ingredients in
-   the hero (four on phones).
+1. `git tag christmas-2026 && git push origin christmas-2026`, to be able to
+   reuse the theme next year.
+2. In `bergeerd_menu/`:
+   - delete `src/seasonal/`
+   - `index.html`: remove ` data-season="christmas"` and the comment above it
+   - `src/main.tsx`: remove the `christmas.css` import
+   - `src/assets/brand.ts`: export `web/mascot.webp` as `LOGO` and
+     `web/mascot-animated.webp` as `LOGO_ANIMATED`; remove the hat and
+     `isChristmas`
+   - `src/themes/ember/components/Hero.tsx`: remove the `isChristmas` import and
+     the `!isChristmas &&` in front of `FLOATERS.map`
+3. `npm run typecheck && npm run build`, then
+   `grep -rniE 'christmas|seasonal|data-season|xmas' src index.html dist` must
+   find nothing.
+4. Remove this section, commit, push to `main`, run `deploy/deploy.sh menu`.
+5. Check the live site on a phone and a desktop width: no snow, lights, hills,
+   snow caps or hat; six floating ingredients in the hero (four on phones); all
+   burger cards still open by default.
 
-To switch it off on the live site at once, before the steps above:
+To only switch it off on the live site, at once:
 
 ```bash
 ssh arisan@109.122.254.194 "sed -i 's/ data-season=\"christmas\">/>/' /opt/bergeerd/web/index.html"
 ```
 
-**Reference copy of the original.** The site exactly as it was before
-Christmas is kept twice: the git tag `pre-christmas-2026` (source and original
-assets) and `/opt/bergeerd/pre-christmas-2026/` on the server (the build that
-was live, commit `1106fa2`; deploys never delete it). To put that very build
-back, without the later speed improvements:
-
-```bash
-ssh arisan@109.122.254.194 "rsync -a /opt/bergeerd/pre-christmas-2026/ /opt/bergeerd/web/"
-```
+**Reference copy of the original.** The site as it was before Christmas is kept
+twice, to compare with: the git tag `pre-christmas-2026` (commit `1106fa2`,
+source and original assets) and `/opt/bergeerd/pre-christmas-2026/` on the
+server (the build that was live; deploys never delete it). Do not put it back
+as it is: its burger cards only open while scrolling, and it is much slower.
 
 ### Images and speed
 

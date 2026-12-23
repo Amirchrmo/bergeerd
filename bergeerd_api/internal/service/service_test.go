@@ -165,8 +165,8 @@ func TestMigrationKeepsExistingMenu(t *testing.T) {
 	}
 }
 
-// TestFormerBranchIsNeverServed covers production's database, which still holds
-// a second location (Tehran) with its own copy of the menu and shared photos.
+// TestFormerBranchIsNeverServed covers a restored old backup, which holds a
+// second location (Tehran) with its own copy of the menu and shared photos.
 func TestFormerBranchIsNeverServed(t *testing.T) {
 	e := newEnv(t)
 	def := e.migrate(t)
@@ -191,7 +191,7 @@ func TestFormerBranchIsNeverServed(t *testing.T) {
 		t.Fatalf("public menu = %+v, want only the restaurant's own item", sections)
 	}
 
-	// Tehran's kept items still use the photo, so it must stay in storage.
+	// Tehran's items still use the photo, so it must stay in storage.
 	if err := e.menu.Delete(e.ctx, classic.ID.Hex()); err != nil {
 		t.Fatal(err)
 	}

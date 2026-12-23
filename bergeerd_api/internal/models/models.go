@@ -7,9 +7,8 @@ import (
 )
 
 // Branch is the restaurant's record: its contact details and the owner of its
-// categories and menu items. The website and the admin panel only ever use the
-// default branch. The collection can hold others from when the site had
-// several locations; they are kept but never served.
+// categories and menu items. There is one, the default; the collection dates
+// from when the site had several locations.
 type Branch struct {
 	ID          primitive.ObjectID `json:"id"            bson:"_id"`
 	Slug        string             `json:"slug"          bson:"slug"`
