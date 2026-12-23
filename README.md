@@ -83,6 +83,24 @@ API is unreachable, so a scanned QR code always opens a menu.
 colours override the default tokens under `html[data-theme="<key>"]` (see
 `themes/paper/paper.css`).
 
+### Seasonal theme (Christmas)
+
+A temporary layer over every design: snow, string lights, evergreen and red
+colours, and the mascot in a Santa hat. It is one stylesheet plus its images in
+`bergeerd_menu/src/seasonal/christmas/`; no component or original asset is
+changed. The switch is the `data-season="christmas"` attribute on `<html>` in
+`bergeerd_menu/index.html`. Without it, the site is exactly the original.
+
+Turn it off on the live site at once, without a build:
+
+```bash
+ssh arisan@109.122.254.194 "sed -i 's/ data-season=\"christmas\">/>/' /opt/bergeerd/web/index.html"
+```
+
+Remove the attribute from `index.html` in the repository too, or the next
+`deploy.sh menu` turns it back on. To remove the theme for good, also delete
+the folder and its import in `src/main.tsx`.
+
 ## API
 
 Public (no auth, never cached):
