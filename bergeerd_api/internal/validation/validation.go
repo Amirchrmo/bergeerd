@@ -88,60 +88,6 @@ var slugRe = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 // isSlug reports whether s is a lowercase kebab-case slug, e.g. "burgers".
 func isSlug(s string) bool { return slugRe.MatchString(s) }
 
-// reservedBranchSlugs cannot be branch URLs: the server routes them elsewhere
-// (/admin, /api, ...) or the website uses them ("default" = root branch).
-var reservedBranchSlugs = map[string]bool{
-	"admin": true, "api": true, "assets": true, "health": true,
-	"bergeerd-minio": true, "default": true,
-}
-
-var instagramRe = regexp.MustCompile(`^[A-Za-z0-9._]{1,60}$`)
-
-// ValidateBranchInput validates a branch payload; create requires slug and name.
-func ValidateBranchInput(in models.BranchInput, create bool) error {
-	v := &ErrValidation{}
-
-	if in.Slug != nil || create {
-		slug := ""
-		if in.Slug != nil {
-			slug = strings.TrimSpace(*in.Slug)
-		}
-		switch {
-		case slug == "":
-			v.add("slug", "is required")
-		case len(slug) < 2 || len(slug) > 40 || !isSlug(slug):
-			v.add("slug", "must be 2-40 lowercase letters, numbers and hyphens")
-		case reservedBranchSlugs[slug]:
-			v.add("slug", "this address is reserved by the website")
-		}
-	}
-	v.required("name", in.Name, 80, create)
-	if in.Theme != nil {
-		if t := strings.TrimSpace(*in.Theme); t != "" && (!isSlug(t) || len(t) > 30) {
-			v.add("theme", "must be a theme key such as ember or paper")
-		}
-	}
-	v.order(in.Order)
-	v.optional("address", in.Address, 200)
-	v.optional("phone", in.Phone, 40)
-	v.optional("hours", in.Hours, 120)
-	for field, p := range map[string]*string{"map_url": in.MapURL, "map_embed_url": in.MapEmbedURL} {
-		if p == nil {
-			continue
-		}
-		u := strings.TrimSpace(*p)
-		if u != "" && (!strings.HasPrefix(u, "https://") || len(u) > 1000) {
-			v.add(field, "must be an https:// link")
-		}
-	}
-	if in.Instagram != nil {
-		if h := strings.TrimPrefix(strings.TrimSpace(*in.Instagram), "@"); h != "" && !instagramRe.MatchString(h) {
-			v.add("instagram", "must be an Instagram username")
-		}
-	}
-	return v.result()
-}
-
 // ValidateCategoryInput validates a category payload; create requires slug and title.
 func ValidateCategoryInput(in models.CategoryInput, create bool) error {
 	v := &ErrValidation{}
@@ -163,8 +109,7 @@ func ValidateCategoryInput(in models.CategoryInput, create bool) error {
 }
 
 // ValidateMenuItemInput validates a menu item payload; create requires name,
-// price and category. Whether the category exists in the item's branch is
-// checked by the service.
+// price and category. Whether the category exists is checked by the service.
 func ValidateMenuItemInput(in models.MenuItemInput, create bool) error {
 	v := &ErrValidation{}
 	v.required("name", in.Name, 120, create)

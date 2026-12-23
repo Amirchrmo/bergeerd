@@ -78,9 +78,3 @@ func (r *CategoryRepo) Delete(ctx context.Context, id string) error {
 func (r *CategoryRepo) Count(ctx context.Context, branchID primitive.ObjectID) (int64, error) {
 	return r.count(ctx, bson.M{"branch_id": branchID})
 }
-
-// DeleteByBranch removes all categories of a branch.
-func (r *CategoryRepo) DeleteByBranch(ctx context.Context, branchID primitive.ObjectID) error {
-	_, err := r.col.DeleteMany(ctx, bson.M{"branch_id": branchID})
-	return err
-}

@@ -6,10 +6,10 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-// Branch is one restaurant location. Every branch owns its own categories and
-// menu items (so names, photos and prices are independent) and is served at
-// bergeerd.ir/<slug>. Exactly one branch is the default: it is also served at
-// the site root, which is what the printed QR codes point to.
+// Branch is the restaurant's record: its contact details and the owner of its
+// categories and menu items. The website and the admin panel only ever use the
+// default branch. The collection can hold others from when the site had
+// several locations; they are kept but never served.
 type Branch struct {
 	ID          primitive.ObjectID `json:"id"            bson:"_id"`
 	Slug        string             `json:"slug"          bson:"slug"`
@@ -28,7 +28,8 @@ type Branch struct {
 	UpdatedAt   time.Time          `json:"updated_at"    bson:"updated_at"`
 }
 
-// PublicBranch is the part of a branch the public website needs.
+// PublicBranch is the part of the record the public website needs. Slug, name,
+// theme and is_default are read by copies of the site published before 2027.
 type PublicBranch struct {
 	Slug        string `json:"slug"`
 	Name        string `json:"name"`
@@ -51,27 +52,8 @@ func (b Branch) Public() PublicBranch {
 	}
 }
 
-// BranchInput is the payload for creating/updating a branch. Pointer fields
-// distinguish "not provided" from "cleared".
-type BranchInput struct {
-	Slug        *string `json:"slug"`
-	Name        *string `json:"name"`
-	Theme       *string `json:"theme"`
-	IsActive    *bool   `json:"is_active"`
-	Order       *int    `json:"order"`
-	Address     *string `json:"address"`
-	Phone       *string `json:"phone"`
-	Hours       *string `json:"hours"`
-	MapURL      *string `json:"map_url"`
-	MapEmbedURL *string `json:"map_embed_url"`
-	Instagram   *string `json:"instagram"`
-	// CopyFrom (create only) is the id of a branch whose categories and menu
-	// items are copied into the new branch as a starting point.
-	CopyFrom *string `json:"copy_from"`
-}
-
-// Category groups menu items within one branch, e.g. burgers or drinks.
-// `slug` is the key menu items reference (unique per branch); `title` is the
+// Category groups menu items, e.g. burgers or drinks.
+// `slug` is the key menu items reference (unique per branch record); `title` is the
 // Persian section heading shown on the site.
 type Category struct {
 	ID        primitive.ObjectID `json:"id"         bson:"_id"`
@@ -84,17 +66,15 @@ type Category struct {
 	UpdatedAt time.Time          `json:"updated_at" bson:"updated_at"`
 }
 
-// CategoryInput is the payload for creating/updating a category. BranchID is
-// only read on create; a category never moves between branches.
+// CategoryInput is the payload for creating/updating a category.
 type CategoryInput struct {
-	BranchID *string `json:"branch_id"`
 	Slug     *string `json:"slug"`
 	Title    *string `json:"title"`
 	Order    *int    `json:"order"`
 	IsActive *bool   `json:"is_active"`
 }
 
-// MenuItem is one dish or drink on a branch's menu.
+// MenuItem is one dish or drink on the menu.
 type MenuItem struct {
 	ID          primitive.ObjectID `json:"id"          bson:"_id"`
 	BranchID    primitive.ObjectID `json:"branch_id"   bson:"branch_id"`
@@ -110,10 +90,8 @@ type MenuItem struct {
 	UpdatedAt   time.Time          `json:"updated_at"  bson:"updated_at"`
 }
 
-// MenuItemInput is the payload for creating/updating a menu item. BranchID is
-// only read on create; an item never moves between branches.
+// MenuItemInput is the payload for creating/updating a menu item.
 type MenuItemInput struct {
-	BranchID    *string `json:"branch_id"`
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	Price       *string `json:"price"`
@@ -132,7 +110,7 @@ type MenuSection struct {
 	Items    []MenuItem `json:"items"`
 }
 
-// BranchMenu is the public payload for one branch: its details plus its menu.
+// BranchMenu is the public payload: the contact details plus the menu.
 type BranchMenu struct {
 	Branch   PublicBranch  `json:"branch"`
 	Sections []MenuSection `json:"sections"`

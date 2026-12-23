@@ -76,15 +76,8 @@ func (r *MenuItemRepo) Count(ctx context.Context, branchID primitive.ObjectID) (
 	return r.count(ctx, bson.M{"branch_id": branchID})
 }
 
-// CountWithImage returns how many items (in any branch) use the image URL.
-// Copied branches share image objects, so an image may only be deleted from
-// storage once nothing references it.
+// CountWithImage returns how many items use the image URL. Items can share a
+// photo, so it may only be deleted from storage once nothing references it.
 func (r *MenuItemRepo) CountWithImage(ctx context.Context, url string) (int64, error) {
 	return r.count(ctx, bson.M{"image_url": url})
-}
-
-// DeleteByBranch removes all items of a branch.
-func (r *MenuItemRepo) DeleteByBranch(ctx context.Context, branchID primitive.ObjectID) error {
-	_, err := r.col.DeleteMany(ctx, bson.M{"branch_id": branchID})
-	return err
 }

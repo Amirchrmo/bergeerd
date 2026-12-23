@@ -68,7 +68,7 @@ func newEnv(t *testing.T) *env {
 	menu := service.NewMenuService(repository.NewMenuItemRepo(db), images, cats)
 	return &env{
 		ctx: ctx, db: db, images: images, cats: cats, menu: menu,
-		branches: service.NewBranchService(repository.NewBranchRepo(db), cats, menu),
+		branches: service.NewBranchService(repository.NewBranchRepo(db)),
 	}
 }
 
@@ -163,124 +163,67 @@ func TestMigrationKeepsExistingMenu(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("public menu = %v, want %v", got, want)
 	}
-
-	// The legacy unique slug index is gone: a second branch can have "burgers".
-	tehran := must(e.branches.Create(e.ctx, models.BranchInput{Slug: ptr("tehran"), Name: ptr("تهران")}))
-	must(e.cats.Create(e.ctx, tehran.ID, models.CategoryInput{Slug: ptr("burgers"), Title: ptr("برگر")}))
-	if _, err := e.cats.Create(e.ctx, tehran.ID, models.CategoryInput{Slug: ptr("burgers"), Title: ptr("x")}); !isValidation(err) {
-		t.Fatalf("duplicate slug in one branch: err = %v, want validation error", err)
-	}
 }
 
-// TestCopiedBranchHasIndependentPrices covers opening a new location from an
-// existing menu, then changing its prices.
-func TestCopiedBranchHasIndependentPrices(t *testing.T) {
+// TestFormerBranchIsNeverServed covers production's database, which still holds
+// a second location (Tehran) with its own copy of the menu and shared photos.
+func TestFormerBranchIsNeverServed(t *testing.T) {
 	e := newEnv(t)
 	def := e.migrate(t)
-	if err := e.cats.SeedIfEmpty(e.ctx, def.ID, seeder.DefaultCategories()); err != nil {
+	tehran := models.Branch{Slug: "tehran", Name: "تهران", Theme: "paper", IsActive: true}
+	if err := repository.NewBranchRepo(e.db).Create(e.ctx, &tehran); err != nil {
 		t.Fatal(err)
 	}
-	classic := must(e.menu.Create(e.ctx, def.ID, models.MenuItemInput{
-		Name: ptr("کلاسیک"), Price: ptr("۵۹۰"), Category: ptr("burgers"), ImageURL: ptr("https://img.test/classic.jpg"),
-	}))
-	must(e.menu.Create(e.ctx, def.ID, models.MenuItemInput{
-		Name: ptr("کولا"), Price: ptr("۸۵"), Category: ptr("drinks"), ImageURL: ptr("https://img.test/cola.jpg"),
-	}))
+	add := func(branch models.Branch, price string) models.MenuItem {
+		must(e.cats.Create(e.ctx, branch.ID, models.CategoryInput{Slug: ptr("burgers"), Title: ptr("برگرها")}))
+		return must(e.menu.Create(e.ctx, branch.ID, models.MenuItemInput{
+			Name: ptr("کلاسیک"), Price: ptr(price), Category: ptr("burgers"), ImageURL: ptr("https://img.test/classic.jpg"),
+		}))
+	}
+	add(tehran, "۷۴۰")
+	classic := add(def, "۶۹۰")
 
-	tehran := must(e.branches.Create(e.ctx, models.BranchInput{
-		Slug: ptr("tehran"), Name: ptr("تهران"), Theme: ptr("paper"), CopyFrom: ptr(def.ID.Hex()),
-	}))
-	tItems := must(e.menu.List(e.ctx, tehran.ID))
-	if len(tItems) != 2 || len(must(e.cats.List(e.ctx, tehran.ID))) != len(seeder.DefaultCategories()) {
-		t.Fatalf("copy: %d items, want 2 (and every category)", len(tItems))
+	if again := e.migrate(t); again.ID != def.ID || must(e.branches.Default(e.ctx)).ID != def.ID {
+		t.Fatal("the site must stay on the original record")
 	}
-	var tClassic models.MenuItem
-	for _, it := range tItems {
-		if it.Name == "کلاسیک" {
-			tClassic = it
-		}
-	}
-	if tClassic.ID == classic.ID || tClassic.BranchID != tehran.ID {
-		t.Fatalf("copied item must be a new document of the new branch: %+v", tClassic)
+	sections := must(e.menu.PublicMenu(e.ctx, def.ID))
+	if len(sections) != 1 || len(sections[0].Items) != 1 || sections[0].Items[0].Price != "۶۹۰" {
+		t.Fatalf("public menu = %+v, want only the restaurant's own item", sections)
 	}
 
-	must(e.menu.Update(e.ctx, tClassic.ID.Hex(), models.MenuItemInput{Price: ptr("۷۹۰")}))
-	if p := must(e.menu.Get(e.ctx, classic.ID.Hex())).Price; p != "۵۹۰" {
-		t.Fatalf("editing the Tehran price changed Ardabil's to %s", p)
-	}
-
-	// The photo is shared: deleting one copy must keep it in storage.
-	if err := e.menu.Delete(e.ctx, tClassic.ID.Hex()); err != nil {
-		t.Fatal(err)
-	}
-	if len(e.images.deleted) != 0 {
-		t.Fatalf("deleted a photo still used by Ardabil: %v", e.images.deleted)
-	}
+	// Tehran's kept items still use the photo, so it must stay in storage.
 	if err := e.menu.Delete(e.ctx, classic.ID.Hex()); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(e.images.deleted, []string{"https://img.test/classic.jpg"}) {
-		t.Fatalf("deleted = %v, want the now unused classic photo", e.images.deleted)
+	if len(e.images.deleted) != 0 {
+		t.Fatalf("deleted a photo that is still referenced: %v", e.images.deleted)
 	}
 }
 
-func TestBranchRules(t *testing.T) {
+func TestMenuRules(t *testing.T) {
 	e := newEnv(t)
 	def := e.migrate(t)
 	if err := e.cats.SeedIfEmpty(e.ctx, def.ID, seeder.DefaultCategories()); err != nil {
 		t.Fatal(err)
 	}
-
-	if err := e.branches.Delete(e.ctx, def.ID.Hex()); !errors.Is(err, service.ErrDefaultBranch) {
-		t.Fatalf("delete default: err = %v", err)
+	if _, err := e.cats.Create(e.ctx, def.ID, models.CategoryInput{Slug: ptr("burgers"), Title: ptr("x")}); !isValidation(err) {
+		t.Fatalf("duplicate category: err = %v, want validation error", err)
 	}
-	if _, err := e.branches.Update(e.ctx, def.ID.Hex(), models.BranchInput{IsActive: ptr(false)}); !isValidation(err) {
-		t.Fatalf("deactivate default: err = %v", err)
-	}
-	for _, slug := range []string{"admin", "api", "default", "Tehran", "a", "x_y"} {
-		if _, err := e.branches.Create(e.ctx, models.BranchInput{Slug: ptr(slug), Name: ptr("x")}); !isValidation(err) {
-			t.Fatalf("slug %q: err = %v, want validation error", slug, err)
-		}
-	}
-	if _, err := e.branches.Create(e.ctx, models.BranchInput{Slug: ptr("ardabil"), Name: ptr("x")}); !isValidation(err) {
-		t.Fatalf("duplicate slug: err = %v", err)
+	if _, err := e.menu.Create(e.ctx, def.ID, models.MenuItemInput{Name: ptr("x"), Price: ptr("۱"), Category: ptr("nope")}); !isValidation(err) {
+		t.Fatalf("unknown category: err = %v, want validation error", err)
 	}
 
-	if got := must(e.branches.Public(e.ctx, "default")); got.ID != def.ID {
-		t.Fatalf("Public(default) = %s", got.Slug)
-	}
-	tehran := must(e.branches.Create(e.ctx, models.BranchInput{
-		Slug: ptr("tehran"), Name: ptr("تهران"), IsActive: ptr(false), Instagram: ptr("@bergeerd.tehran"),
+	item := must(e.menu.Create(e.ctx, def.ID, models.MenuItemInput{
+		Name: ptr("کولا"), Price: ptr("۸۵"), Category: ptr("drinks"), ImageURL: ptr("https://img.test/old.jpg"),
 	}))
-	if tehran.Instagram != "bergeerd.tehran" {
-		t.Fatalf("instagram = %q, want the handle without @", tehran.Instagram)
+	got := must(e.menu.Update(e.ctx, item.ID.Hex(), models.MenuItemInput{Price: ptr("۹۵"), ImageURL: ptr("https://img.test/new.jpg")}))
+	if got.Price != "۹۵" || got.Name != "کولا" {
+		t.Fatalf("partial update = %+v", got)
 	}
-	if _, err := e.branches.Public(e.ctx, "tehran"); !errors.Is(err, service.ErrNotFound) {
-		t.Fatalf("inactive branch must be hidden: err = %v", err)
+	if !slices.Equal(e.images.deleted, []string{"https://img.test/old.jpg"}) {
+		t.Fatalf("deleted = %v, want the replaced photo", e.images.deleted)
 	}
-	must(e.branches.Update(e.ctx, tehran.ID.Hex(), models.BranchInput{IsActive: ptr(true)}))
-	must(e.branches.Public(e.ctx, "TEHRAN"))
-
-	// Categories are per branch: Tehran has none yet.
-	_, err := e.menu.Create(e.ctx, tehran.ID, models.MenuItemInput{Name: ptr("x"), Price: ptr("۱"), Category: ptr("burgers")})
-	if !isValidation(err) {
-		t.Fatalf("item in a category of another branch: err = %v", err)
-	}
-	must(e.cats.Create(e.ctx, tehran.ID, models.CategoryInput{Slug: ptr("burgers"), Title: ptr("برگر")}))
-	must(e.menu.Create(e.ctx, tehran.ID, models.MenuItemInput{
-		Name: ptr("x"), Price: ptr("۱"), Category: ptr("burgers"), ImageURL: ptr("https://img.test/only-tehran.jpg"),
-	}))
-	if n := len(must(e.menu.PublicMenu(e.ctx, def.ID))); n != 0 {
-		t.Fatalf("Ardabil shows %d sections of Tehran's menu", n)
-	}
-
-	if err := e.branches.Delete(e.ctx, tehran.ID.Hex()); err != nil {
-		t.Fatal(err)
-	}
-	if n := len(must(e.cats.List(e.ctx, tehran.ID))); n != 0 {
-		t.Fatalf("%d categories left after deleting the branch", n)
-	}
-	if !slices.Equal(e.images.deleted, []string{"https://img.test/only-tehran.jpg"}) {
-		t.Fatalf("deleted = %v", e.images.deleted)
+	if _, err := e.menu.Get(e.ctx, "not-an-id"); !errors.Is(err, service.ErrNotFound) {
+		t.Fatalf("malformed id: err = %v", err)
 	}
 }

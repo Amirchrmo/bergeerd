@@ -11,7 +11,7 @@ import (
 	"bergeerd-api/internal/service"
 )
 
-// MenuHandler exposes the public menus and menu item management.
+// MenuHandler exposes the public menu and menu item management.
 type MenuHandler struct {
 	menu     *service.MenuService
 	branches *service.BranchService
@@ -25,9 +25,9 @@ func NewMenuHandler(menu *service.MenuService, branches *service.BranchService) 
 // maxImageSize limits single image uploads to 10 MB.
 const maxImageSize = 10 << 20
 
-// DefaultMenu handles GET /api/menu: the default branch's sections, in the
-// response shape the website has always used.
-func (h *MenuHandler) DefaultMenu(c *gin.Context) {
+// Sections handles GET /api/menu: the menu alone, in the response shape the
+// website used first.
+func (h *MenuHandler) Sections(c *gin.Context) {
 	ctx := c.Request.Context()
 	b, err := h.branches.Default(ctx)
 	if err != nil {
@@ -42,11 +42,15 @@ func (h *MenuHandler) DefaultMenu(c *gin.Context) {
 	httputil.OK(c, sections)
 }
 
-// BranchMenu handles GET /api/branches/:slug/menu: one branch's details and
-// menu ("default" = the branch at the site root).
-func (h *MenuHandler) BranchMenu(c *gin.Context) {
+// Site handles GET /api/branches/:slug/menu: the contact details and the menu.
+// The path dates from when there were several branches; copies of the website
+// that are still open or cached request it as "default" or by the slug.
+func (h *MenuHandler) Site(c *gin.Context) {
 	ctx := c.Request.Context()
-	b, err := h.branches.Public(ctx, c.Param("slug"))
+	b, err := h.branches.Default(ctx)
+	if slug := c.Param("slug"); err == nil && slug != "default" && slug != b.Slug {
+		err = service.ErrNotFound
+	}
 	if err != nil {
 		fail(c, err, "branch")
 		return
@@ -59,10 +63,10 @@ func (h *MenuHandler) BranchMenu(c *gin.Context) {
 	httputil.OK(c, models.BranchMenu{Branch: b.Public(), Sections: sections})
 }
 
-// List handles GET /api/admin/menu?branch_id= (default branch if omitted).
+// List handles GET /api/admin/menu.
 func (h *MenuHandler) List(c *gin.Context) {
 	ctx := c.Request.Context()
-	b, err := h.branches.Resolve(ctx, c.Query("branch_id"))
+	b, err := h.branches.Default(ctx)
 	if err != nil {
 		fail(c, err, "branch")
 		return
@@ -85,15 +89,14 @@ func (h *MenuHandler) Get(c *gin.Context) {
 	httputil.OK(c, item)
 }
 
-// Create handles POST /api/admin/menu (branch_id in the body, default branch
-// if omitted).
+// Create handles POST /api/admin/menu.
 func (h *MenuHandler) Create(c *gin.Context) {
 	var in models.MenuItemInput
 	if !bind(c, &in) {
 		return
 	}
 	ctx := c.Request.Context()
-	b, err := h.branches.Resolve(ctx, str(in.BranchID))
+	b, err := h.branches.Default(ctx)
 	if err != nil {
 		fail(c, err, "branch")
 		return

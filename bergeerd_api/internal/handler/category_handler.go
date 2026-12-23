@@ -19,10 +19,10 @@ func NewCategoryHandler(cats *service.CategoryService, branches *service.BranchS
 	return &CategoryHandler{cats: cats, branches: branches}
 }
 
-// List handles GET /api/admin/categories?branch_id= (default branch if omitted).
+// List handles GET /api/admin/categories.
 func (h *CategoryHandler) List(c *gin.Context) {
 	ctx := c.Request.Context()
-	b, err := h.branches.Resolve(ctx, c.Query("branch_id"))
+	b, err := h.branches.Default(ctx)
 	if err != nil {
 		fail(c, err, "branch")
 		return
@@ -45,15 +45,14 @@ func (h *CategoryHandler) Get(c *gin.Context) {
 	httputil.OK(c, cat)
 }
 
-// Create handles POST /api/admin/categories (branch_id in the body, default
-// branch if omitted).
+// Create handles POST /api/admin/categories.
 func (h *CategoryHandler) Create(c *gin.Context) {
 	var in models.CategoryInput
 	if !bind(c, &in) {
 		return
 	}
 	ctx := c.Request.Context()
-	b, err := h.branches.Resolve(ctx, str(in.BranchID))
+	b, err := h.branches.Default(ctx)
 	if err != nil {
 		fail(c, err, "branch")
 		return
