@@ -8,8 +8,6 @@ import { LOGO_ANIMATED, LOGO_STILL } from "@/assets/brand";
 
 /** How long the intro stays up at least, counted from when it was first drawn. */
 const MIN_SHOWN = 1200;
-/** Longest extra wait for the hero's mascot on a slow connection. */
-const MASCOT_WAIT = 1500;
 /** Matches the transition of #intro.lift. */
 const LIFT = 850;
 
@@ -49,7 +47,7 @@ export function useIntro(): boolean {
     const left = reduced ? 0 : Math.max(0, drawnAt + MIN_SHOWN - performance.now());
 
     (async () => {
-      await Promise.all([wait(left), Promise.race([loadImage(LOGO_STILL), wait(MASCOT_WAIT)])]);
+      await Promise.all([wait(left), loadImage(LOGO_STILL)]);
       if (cancelled) return;
       document.getElementById("intro")?.classList.add("lift");
       setDone(true);

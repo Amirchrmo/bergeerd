@@ -29,6 +29,11 @@ export default defineConfig({
     port: 3000,
   },
   plugins: [react(), stylesheetAfterIntro()],
+  build: {
+    // Part of the page, not a request: the CDN sends the JavaScript before any
+    // image, and the intro would wait for its logo.
+    assetsInlineLimit: (file) => (/mascot(-hat)?-small\.webp$/.test(file) ? true : undefined),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
