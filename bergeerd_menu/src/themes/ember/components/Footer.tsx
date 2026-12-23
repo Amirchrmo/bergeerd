@@ -1,11 +1,11 @@
 import { Instagram, Phone, MapPin, Heart, ArrowUp, Gamepad2 } from "lucide-react";
-import LOGOFooter from "@/assets/LOGO-header.png";
+import { LOGO } from "@/assets/brand";
 import { scrollToId, scrollToTop } from "@/themes/ember/lib/smoothScroll";
 import { instagramUrl, telHref, toPersianDigits } from "@/core/format";
-import type { Branch } from "@/core/types";
+import type { Contact } from "@/core/types";
 
-const Footer = ({ branch }: { branch: Branch }) => {
-  const { address, phone, mapUrl, instagram } = branch;
+const Footer = ({ contact }: { contact: Contact }) => {
+  const { address, phone, mapUrl, instagram } = contact;
   const scrollTop = scrollToTop;
   const goGame = () => scrollToId("entertainment");
 
@@ -25,7 +25,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
           {/* Brand */}
           <div className="flex flex-col items-center text-center md:items-start md:text-right">
             <img
-              src={LOGOFooter}
+              src={LOGO}
               alt="برگرد"
               className="h-16 w-16 rounded-full object-cover ring-2 ring-white/40"
             />
@@ -84,7 +84,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
                   rel="noopener noreferrer"
                   className="group flex items-center gap-2 font-persian text-sm text-white/80 transition-colors hover:text-white"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/10 transition-colors group-hover:bg-white/25">
+                  <span className="glass grid h-9 w-9 place-items-center rounded-full transition-colors group-hover:bg-white/25">
                     <Instagram className="h-4 w-4" />
                   </span>
                   {instagram}@
@@ -94,7 +94,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
                 onClick={goGame}
                 className="group flex items-center gap-2 font-persian text-sm text-white/80 transition-colors hover:text-white"
               >
-                <span className="grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-white/10 transition-colors group-hover:bg-white/25">
+                <span className="glass grid h-9 w-9 place-items-center rounded-full transition-colors group-hover:bg-white/25">
                   <Gamepad2 className="h-4 w-4" />
                 </span>
                 بازی کن، وقت انتظار رو پر کن
@@ -114,7 +114,7 @@ const Footer = ({ branch }: { branch: Branch }) => {
           <button
             onClick={scrollTop}
             aria-label="بازگشت به بالا"
-            className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2 font-persian text-xs text-white transition-colors hover:bg-white/25"
+            className="glass flex items-center gap-1.5 rounded-full px-4 py-2 font-persian text-xs text-white transition-colors hover:bg-white/25"
           >
             <ArrowUp className="h-3.5 w-3.5" />
             بالا

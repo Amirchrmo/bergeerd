@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   useInView,
@@ -10,13 +10,13 @@ import {
 } from "motion/react";
 import { Heart, Layers } from "lucide-react";
 import BurgerStack from "@/themes/ember/components/burger/BurgerStack";
-import { useActiveCard } from "@/themes/ember/components/menu/ActiveCardContext";
 import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
 import { toPersianDigits } from "@/core/format";
 import { cn } from "@/lib/utils";
 
 export interface MenuCardProps {
   name: string;
+  /** Used only to work out the burger's layers; it is not displayed. */
   description: string;
   price: string;
   image: string;
@@ -30,16 +30,23 @@ export interface MenuCardProps {
 }
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-/** How long the mouse must rest on a card before it opens. */
-const HOVER_INTENT_MS = 110;
+/**
+ * The band of the viewport in which a burger opens by itself: its photo has
+ * to reach the middle quarter of the screen.
+ */
+const FOCUS_BAND = "-38% 0px -38% 0px";
+/** Set once something has faded out, so its glass blur stops costing work. */
+const HIDDEN = { visibility: "hidden" } as const;
 
 /**
  * Menu card.
  *
- * Burgers and sandwiches open into an exploded view of their layers:
- * hover with a mouse, tap on touch screens (tap again or outside to close),
- * or Enter/Space from the keyboard. Every card also has a pointer-driven
- * tilt and photo parallax, plus the existing "like" heart.
+ * Burgers and sandwiches open into an exploded view of their layers by
+ * themselves as they scroll through the middle of the screen, and fall back
+ * together as they leave it. A click or tap (or Enter/Space) collapses an
+ * open burger and opens a closed one; that choice holds until the card
+ * leaves the band. Every card also has a pointer-driven tilt and photo
+ * parallax, plus the "like" heart.
  */
 const MenuCard = ({
   name,
@@ -51,30 +58,22 @@ const MenuCard = ({
   index = 0,
   wide = false,
 }: MenuCardProps) => {
-  const uid = useId();
   const recipe = useMemo(() => parseBurgerRecipe(description), [description]);
-  const { activeId, setActiveId } = useActiveCard();
-  const open = !!recipe && activeId === uid;
   const reduced = useReducedMotion();
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const inFocus = useInView(stageRef, { margin: FOCUS_BAND });
+  const onScreen = useInView(stageRef, { margin: "100px 0px" });
+  // The visitor's own open/closed choice; null = follow the scroll.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  useEffect(() => setChoice(null), [inFocus]);
+  const open = !!recipe && (choice ?? inFocus);
 
   // The burger illustration is only mounted after the first interaction.
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     if (open) setMounted(true);
   }, [open]);
-
-  const cardRef = useRef<HTMLElement>(null);
-  const inView = useInView(cardRef, { amount: 0.25 });
-  // Close when the card scrolls away (mostly matters on touch devices). Only
-  // a visible → hidden transition counts, so a card focused from off-screen
-  // isn't closed before the observer catches up.
-  const wasInView = useRef(inView);
-  useEffect(() => {
-    if (wasInView.current && !inView) {
-      setActiveId((cur) => (cur === uid ? null : cur));
-    }
-    wasInView.current = inView;
-  }, [inView, uid, setActiveId]);
 
   const [liked, setLiked] = useState(
     () => typeof window !== "undefined" && !!getLikes()[name],
@@ -108,25 +107,12 @@ const MenuCard = ({
   const glowY = useTransform(sy, [-0.5, 0.5], [0, 100]);
   const glare = useMotionTemplate`radial-gradient(420px circle at ${glowX}% ${glowY}%, hsl(0 0% 100% / 0.16), transparent 45%)`;
 
-  /* ---- open / close input handling ---- */
-  const pointerType = useRef<string>("mouse");
-  const intent = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(intent.current), []);
+  /* ---- open / close ---- */
+  const toggle = () => setChoice(!open);
 
-  const openThis = () => setActiveId(uid);
-  const closeThis = () => setActiveId((cur) => (cur === uid ? null : cur));
-
-  const onPointerEnter = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || !recipe) return;
-    clearTimeout(intent.current);
-    intent.current = setTimeout(openThis, HOVER_INTENT_MS);
-  };
-  const onPointerLeave = (e: React.PointerEvent) => {
+  const onPointerLeave = () => {
     px.set(0);
     py.set(0);
-    if (e.pointerType !== "mouse") return;
-    clearTimeout(intent.current);
-    closeThis();
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || reduced) return;
@@ -135,18 +121,13 @@ const MenuCard = ({
     py.set((e.clientY - r.top) / r.height - 0.5);
   };
   const onClick = () => {
-    // Touch & pen toggle; a mouse already opened it on hover.
-    if (!recipe) return;
-    if (pointerType.current === "mouse") openThis();
-    else if (open) closeThis();
-    else openThis();
+    if (recipe) toggle();
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!recipe) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (open) closeThis();
-      else openThis();
+      toggle();
     }
   };
 
@@ -154,8 +135,6 @@ const MenuCard = ({
 
   return (
     <motion.article
-      ref={cardRef}
-      data-card-id={uid}
       initial={{ opacity: 0, y: 56 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -167,10 +146,8 @@ const MenuCard = ({
       className={cn(
         "group relative flex h-full flex-col rounded-[28px]",
         wide && "md:flex-row md:items-stretch",
-        " border bg-card p-2 transition-[border-color,box-shadow] duration-500",
-        open
-          ? "border-primary/50 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.65)]"
-          : "border-white/[0.07] shadow-card hover:border-white/15",
+        "glass-rim border bg-card p-2 transition-[border-color] duration-500",
+        open ? "border-gold/50" : "border-white/[0.08] hover:border-white/20",
       )}
     >
       {/* ---------- stage ---------- */}
@@ -178,9 +155,10 @@ const MenuCard = ({
         role={recipe ? "button" : undefined}
         tabIndex={recipe ? 0 : undefined}
         aria-expanded={recipe ? open : undefined}
-        aria-label={recipe ? `نمایش لایه‌های ${name}` : undefined}
-        onPointerDown={(e) => (pointerType.current = e.pointerType)}
-        onPointerEnter={onPointerEnter}
+        aria-label={
+          recipe ? `${open ? "جمع کردن" : "نمایش"} لایه‌های ${name}` : undefined
+        }
+        ref={stageRef}
         onPointerLeave={onPointerLeave}
         onPointerMove={onPointerMove}
         onClick={onClick}
@@ -197,8 +175,8 @@ const MenuCard = ({
           style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         >
           <motion.img
-            src={image}
-            alt={imageAlt}
+            src={image || undefined}
+            alt={image ? imageAlt : ""}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -209,123 +187,135 @@ const MenuCard = ({
           />
         </motion.div>
 
-        {/* bottom scrim (always) */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/25" />
+        {/* Everything over the photo. Off-screen cards skip it entirely: glass
+            blurs and the burger's many layers are what phones struggle with. */}
+        <div className="absolute inset-0 [content-visibility:auto]">
+          {/* bottom scrim (always) */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/25" />
 
-        {/* pointer glare */}
-        <motion.div
-          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-          style={{ background: glare }}
-        />
-
-        {/* darkening + ember glow when open */}
-        {recipe && (
+          {/* pointer glare */}
           <motion.div
-            className="pointer-events-none absolute inset-0"
-            initial={false}
-            animate={{ opacity: open ? 1 : 0 }}
-            transition={{ duration: open ? 0.45 : 0.5, delay: open ? 0 : 0.3 }}
-            style={{
-              background:
-                "radial-gradient(60% 55% at 34% 52%, hsl(8 85% 32% / 0.55), transparent 70%), linear-gradient(hsl(20 30% 4% / 0.82), hsl(20 30% 4% / 0.9))",
-            }}
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            style={{ background: glare }}
           />
-        )}
 
-        {/* exploded burger */}
-        {recipe && mounted && (
-          <motion.div
-            className="pointer-events-none absolute inset-y-[4%] left-[3%]"
-            initial={{ opacity: 0, y: 26, scale: 0.88 }}
-            animate={
-              open
-                ? { opacity: 1, y: 0, scale: 1 }
-                : { opacity: 0, y: 14, scale: 0.94 }
-            }
-            transition={
-              open
-                ? { duration: 0.4, ease: EASE_OUT_EXPO }
-                : // Let the layers fall back together before fading out.
-                  { duration: 0.35, delay: 0.38, ease: "easeIn" }
-            }
-          >
-            <BurgerStack
-              recipe={recipe}
-              open={open}
-              viewHeight={340}
-              maxGap={26}
-              labels="side"
-              parallax={sx}
-              className="h-full"
+          {/* darkening + ember glow when open */}
+          {recipe && (
+            <motion.div
+              className="pointer-events-none absolute inset-0"
+              initial={false}
+              animate={{ opacity: open ? 1 : 0 }}
+              transition={{ duration: open ? 0.45 : 0.5, delay: open ? 0 : 0.3 }}
+              style={{
+                background:
+                  "radial-gradient(60% 55% at 34% 52%, hsl(8 85% 32% / 0.55), transparent 70%), linear-gradient(hsl(20 30% 4% / 0.82), hsl(20 30% 4% / 0.9))",
+              }}
             />
-          </motion.div>
-        )}
-
-        {/* category */}
-        <span className="pointer-events-none absolute right-3 top-3 rounded-full border border-white/15 bg-black/45 px-3 py-1 font-body text-[11px] font-medium text-cream/90 backdrop-blur-md">
-          {category}
-        </span>
-
-        {/* like */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleLike();
-          }}
-          aria-label={liked ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
-          aria-pressed={liked}
-          className={cn(
-            "absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-colors duration-300",
-            liked
-              ? "bg-primary text-white"
-              : "border border-white/15 bg-black/45 text-white/90 hover:bg-black/65",
           )}
-        >
-          <motion.span
-            key={liked ? "on" : "off"}
-            initial={{ scale: 0.6 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 14 }}
-          >
-            <Heart className={cn("h-4 w-4", liked && "fill-current")} />
-          </motion.span>
-        </button>
 
-        {/* interaction hint */}
-        {recipe && (
-          <motion.span
-            className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-body text-[11px] font-semibold text-ink shadow-lg"
-            animate={{ opacity: open ? 0 : 1, y: open ? 8 : 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inset-0 animate-ping-slow rounded-full bg-primary" />
-              <span className="relative h-2 w-2 rounded-full bg-primary" />
-            </span>
-            <Layers className="h-3.5 w-3.5" />
-            <span className="hint-hover">لایه‌ها رو ببین</span>
-            <span className="hint-touch">بزن تا باز شه</span>
-          </motion.span>
-        )}
+          {/* exploded burger */}
+          {recipe && mounted && (
+            <motion.div
+              className="pointer-events-none absolute inset-y-[4%] left-[3%]"
+              initial={{ opacity: 0, y: 26, scale: 0.88 }}
+              animate={
+                open
+                  ? { opacity: 1, y: 0, scale: 1, visibility: "visible" }
+                  : { opacity: 0, y: 14, scale: 0.94, transitionEnd: HIDDEN }
+              }
+              transition={
+                open
+                  ? { duration: 0.4, ease: EASE_OUT_EXPO }
+                  : // Let the layers fall back together before fading out.
+                    { duration: 0.35, delay: 0.38, ease: "easeIn" }
+              }
+            >
+              <BurgerStack
+                recipe={recipe}
+                open={open}
+                viewHeight={340}
+                maxGap={26}
+                labels="side"
+                parallax={sx}
+                className="h-full"
+              />
+            </motion.div>
+          )}
 
-        {/* close hint on touch */}
-        {recipe && (
-          <motion.span
-            className="hint-touch pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1.5 font-body text-[11px] text-cream/80 backdrop-blur"
-            initial={false}
-            animate={{ opacity: open ? 1 : 0 }}
-            transition={{ duration: 0.3, delay: open ? 0.6 : 0 }}
-          >
-            دوباره بزن تا جمع شه
-          </motion.span>
-        )}
-
-        {recipe?.withFries && (
-          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-gold/40 bg-black/45 px-2.5 py-1 font-body text-[11px] text-gold backdrop-blur-md">
-            + سیب‌زمینی
+          {/* category */}
+          <span className="glass pointer-events-none absolute right-3 top-3 rounded-full px-3 py-1 font-body text-[11px] font-medium text-white">
+            {category}
           </span>
-        )}
+
+          {/* like */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleLike();
+            }}
+            aria-label={liked ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
+            aria-pressed={liked}
+            className={cn(
+              "glass absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full text-white transition-colors duration-300",
+              liked && "bg-primary",
+            )}
+          >
+            <motion.span
+              key={liked ? "on" : "off"}
+              initial={{ scale: 0.6 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 500, damping: 14 }}
+            >
+              <Heart className={cn("h-4 w-4", liked && "fill-current")} />
+            </motion.span>
+          </button>
+
+          {/* interaction hint */}
+          {recipe && (
+            <motion.span
+              className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white"
+              animate={
+                open
+                  ? { opacity: 0, y: 8, transitionEnd: HIDDEN }
+                  : { opacity: 1, y: 0, visibility: "visible" }
+              }
+              transition={{ duration: 0.3 }}
+            >
+              <span className="relative flex h-2 w-2">
+                {/* Browsers run endless animations in skipped content on the main thread. */}
+                {onScreen && (
+                  <span className="absolute inset-0 animate-ping-slow rounded-full bg-primary" />
+                )}
+                <span className="relative h-2 w-2 rounded-full bg-primary" />
+              </span>
+              <Layers className="h-3.5 w-3.5" />
+              <span>بزن تا باز شه</span>
+            </motion.span>
+          )}
+
+          {/* close hint */}
+          {recipe && (
+            <motion.span
+              className="glass pointer-events-none absolute bottom-3 right-3 rounded-full px-3 py-1.5 font-body text-[11px] text-white/90"
+              initial={false}
+              animate={
+                open
+                  ? { opacity: 1, visibility: "visible" }
+                  : { opacity: 0, transitionEnd: HIDDEN }
+              }
+              transition={{ duration: 0.3, delay: open ? 0.6 : 0 }}
+            >
+              بزن تا جمع شه
+            </motion.span>
+          )}
+
+          {recipe?.withFries && (
+            <span className="glass pointer-events-none absolute bottom-3 left-3 rounded-full px-2.5 py-1 font-body text-[11px] text-gold">
+              + سیب‌زمینی
+            </span>
+          )}
+        </div>
       </div>
 
       {/* ---------- body ---------- */}
@@ -353,24 +343,9 @@ const MenuCard = ({
           )}
         </div>
 
-        {description ? (
-          <p
-            className={cn(
-              "mt-2 font-body text-sm leading-7 text-muted-foreground",
-              wide && "md:text-base md:leading-8",
-            )}
-          >
-            {description}
-          </p>
-        ) : (
-          <p className="mt-2 font-body text-sm text-muted-foreground/60">
-            افزودنی انتخابی
-          </p>
-        )}
-
         <div
           className={cn(
-            "mt-auto flex items-end justify-between pt-5",
+            "mt-auto flex items-end justify-between pt-4",
             wide && "md:mt-8",
           )}
         >

@@ -1,51 +1,7 @@
 // Shared types mirroring the Go backend models.
 
-/**
- * Website designs a branch can use. Keys must match the themes registered in
- * bergeerd_menu/src/themes/index.ts.
- */
-export const THEMES: { value: string; label: string }[] = [
-  { value: "ember", label: "طراحی اصلی (تیره و پرانیمیشن، اردبیل)" },
-  { value: "paper", label: "طراحی کاغذی (روشن، تهران)" },
-];
-
-export interface Branch {
-  id: string;
-  slug: string;
-  name: string;
-  theme: string;
-  is_default: boolean;
-  is_active: boolean;
-  order: number;
-  address: string;
-  phone: string;
-  hours: string;
-  map_url: string;
-  map_embed_url: string;
-  instagram: string;
-  created_at: string;
-  updated_at: string;
-}
-
-/** Payload for branch create/update; copy_from is only used on create. */
-export interface BranchInput {
-  slug?: string;
-  name?: string;
-  theme?: string;
-  is_active?: boolean;
-  order?: number;
-  address?: string;
-  phone?: string;
-  hours?: string;
-  map_url?: string;
-  map_embed_url?: string;
-  instagram?: string;
-  copy_from?: string;
-}
-
 export interface MenuItem {
   id: string;
-  branch_id: string;
   name: string;
   description: string;
   price: string;
@@ -58,9 +14,8 @@ export interface MenuItem {
   updated_at: string;
 }
 
-/** Payload for item create/update; branch_id is only used on create. */
+/** Payload for item create/update. */
 export interface MenuItemInput {
-  branch_id?: string;
   name?: string;
   description?: string;
   price?: string;
@@ -73,7 +28,6 @@ export interface MenuItemInput {
 
 export interface Category {
   id: string;
-  branch_id: string;
   slug: string;
   title: string;
   order: number;
@@ -82,9 +36,8 @@ export interface Category {
   updated_at: string;
 }
 
-/** Payload for category create/update; branch_id is only used on create. */
+/** Payload for category create/update. */
 export interface CategoryInput {
-  branch_id?: string;
   slug?: string;
   title?: string;
   order?: number;

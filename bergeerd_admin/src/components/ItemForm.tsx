@@ -6,7 +6,7 @@ import { Field, FormActions, Modal, Notice, inputCls } from "./ui";
 
 interface ItemFormProps {
   item: MenuItem | null; // null = create mode
-  /** The branch's categories, in display order. */
+  /** The menu's categories, in display order. */
   categories: { value: string; label: string }[];
   /** Suggested order for new items (next free slot in the active tab). */
   defaultOrder?: number;

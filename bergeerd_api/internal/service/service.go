@@ -1,5 +1,5 @@
-// Package service holds the business rules: branch scoping, validation, menu
-// grouping, branch copying and image lifecycle.
+// Package service holds the business rules: validation, menu grouping and
+// image lifecycle.
 package service
 
 import (
@@ -14,9 +14,8 @@ import (
 
 // Errors returned by the service layer.
 var (
-	ErrNotFound      = errors.New("not found")
-	ErrInvalidImage  = errors.New("invalid image file")
-	ErrDefaultBranch = errors.New("the default branch cannot be deleted")
+	ErrNotFound     = errors.New("not found")
+	ErrInvalidImage = errors.New("invalid image file")
 )
 
 // ImageStore keeps menu photos (MinIO in production).

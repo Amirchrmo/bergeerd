@@ -1,16 +1,17 @@
-/** A menu item in the shape the themes render. */
+/** A menu item in the shape the page renders. */
 export interface MenuItem {
   id: string;
   name: string;
   description: string;
   price: string;
+  /** Photo URL; empty while the first API response is still on its way. */
   image: string;
   imageAlt: string;
   /** Display order within its category; lower first. */
   order?: number;
 }
 
-/** One category of a branch's menu, with its visible items in order. */
+/** One category of the menu, with its visible items in order. */
 export interface MenuSectionData {
   /** Category slug; stable when the title is edited. */
   category: string;
@@ -19,14 +20,8 @@ export interface MenuSectionData {
   items: MenuItem[];
 }
 
-/** A restaurant branch as the website sees it. Contact fields may be empty. */
-export interface Branch {
-  slug: string;
-  name: string;
-  /** Key of the design the branch is shown with (see themes/index.ts). */
-  theme: string;
-  /** The default branch is the one served at the site root. */
-  isDefault: boolean;
+/** The restaurant's contact details. Any field may be empty. */
+export interface Contact {
   address: string;
   phone: string;
   hours: string;
@@ -35,12 +30,7 @@ export interface Branch {
   instagram: string;
 }
 
-export interface BranchMenu {
-  branch: Branch;
+export interface Menu {
+  contact: Contact;
   sections: MenuSectionData[];
-}
-
-/** What every theme (website design) receives. */
-export interface ThemeProps {
-  menu: BranchMenu;
 }

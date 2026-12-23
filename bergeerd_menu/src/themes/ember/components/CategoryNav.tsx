@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import LOGOSmall from "@/assets/LOGO-header.png";
+import { LOGO } from "@/assets/brand";
 import { Gamepad2 } from "lucide-react";
 import { scrollToId, scrollToTop } from "@/themes/ember/lib/smoothScroll";
 
@@ -88,14 +88,14 @@ const CategoryNav = ({ categories }: CategoryNavProps) => {
           transition={{ type: "spring", stiffness: 260, damping: 28 }}
           className="fixed inset-x-0 top-3 z-50 flex justify-center px-3"
         >
-          <div className="flex w-full max-w-3xl items-center gap-2 rounded-full border border-white/10 bg-[hsl(20_14%_8%/0.78)] p-1.5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl">
+          <div className="glass-dark flex w-full max-w-3xl items-center gap-2 rounded-full p-1.5">
             <button
               onClick={scrollToTop}
               className="shrink-0 rounded-full transition-transform hover:scale-105"
               aria-label="بازگشت به بالا"
             >
               <img
-                src={LOGOSmall}
+                src={LOGO}
                 alt="برگرد"
                 className="h-9 w-9 rounded-full bg-brand object-contain p-1"
               />
@@ -119,7 +119,7 @@ const CategoryNav = ({ categories }: CategoryNavProps) => {
                     {isActive && (
                       <motion.span
                         layoutId="nav-pill"
-                        className="absolute inset-0 rounded-full bg-brand"
+                        className="absolute inset-0 rounded-full bg-brand shadow-[inset_0_1px_0_hsl(0_0%_100%/0.35),0_6px_18px_-6px_hsl(359_93%_43%/0.8)]"
                         transition={{ type: "spring", stiffness: 380, damping: 32 }}
                       />
                     )}
@@ -131,7 +131,7 @@ const CategoryNav = ({ categories }: CategoryNavProps) => {
 
             <button
               onClick={() => scrollToId("entertainment")}
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-3 py-2 font-body text-xs text-white/80 transition-colors hover:bg-white/10"
+              className="glass flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 font-body text-xs text-white/90 transition-colors hover:bg-white/10"
               aria-label="بازی"
             >
               <Gamepad2 className="h-4 w-4 text-gold" />

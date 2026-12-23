@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"log"
-	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -166,38 +165,6 @@ func (s *MenuService) Seed(ctx context.Context, branchID primitive.ObjectID, ite
 		items[i].BranchID = branchID
 	}
 	return s.repo.InsertMany(ctx, items)
-}
-
-// copyBranch copies every item of one branch into another. The copies share
-// the photos of the originals; releaseImage keeps shared photos alive.
-func (s *MenuService) copyBranch(ctx context.Context, from, to primitive.ObjectID) error {
-	items, err := s.repo.List(ctx, from)
-	if err != nil {
-		return err
-	}
-	// Fresh ids are generated in list order, so equal-order items keep their
-	// relative order in the copy.
-	for i := range items {
-		items[i].ID = primitive.NilObjectID
-		items[i].BranchID = to
-		items[i].CreatedAt = time.Time{}
-	}
-	return s.repo.InsertMany(ctx, items)
-}
-
-// deleteBranch removes every item of a branch and the photos only it used.
-func (s *MenuService) deleteBranch(ctx context.Context, branchID primitive.ObjectID) error {
-	items, err := s.repo.List(ctx, branchID)
-	if err != nil {
-		return err
-	}
-	if err := s.repo.DeleteByBranch(ctx, branchID); err != nil {
-		return err
-	}
-	for _, it := range items {
-		s.releaseImage(ctx, it.ImageURL)
-	}
-	return nil
 }
 
 // checkCategory rejects category slugs that do not exist in the branch.

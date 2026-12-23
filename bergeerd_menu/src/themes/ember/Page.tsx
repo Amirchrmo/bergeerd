@@ -9,11 +9,10 @@ import MenuBackdrop from "@/themes/ember/components/MenuBackdrop";
 import GameSection from "@/themes/ember/components/GameSection";
 import LocationSection from "@/themes/ember/components/LocationSection";
 import Footer from "@/themes/ember/components/Footer";
-import { ActiveCardProvider } from "@/themes/ember/components/menu/ActiveCardContext";
 import { useScrollReveal } from "@/themes/ember/hooks/useScrollReveal";
 import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
 import { initSmoothScroll } from "@/themes/ember/lib/smoothScroll";
-import type { BranchMenu } from "@/core/types";
+import type { Menu } from "@/core/types";
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 
@@ -21,8 +20,8 @@ const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
  * The page: Hero → ingredient marquee → sticky category nav + menu
  * sections → entertainment game → location → footer.
  */
-const Page = ({ ready, menu }: { ready: boolean; menu: BranchMenu }) => {
-  const { branch, sections } = menu;
+const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
+  const { contact, sections } = menu;
   useScrollReveal();
   useEffect(() => initSmoothScroll(), []);
 
@@ -63,84 +62,77 @@ const Page = ({ ready, menu }: { ready: boolean; menu: BranchMenu }) => {
   }, [visibleSections]);
 
   return (
-    <ActiveCardProvider>
-      <div className="grain relative min-h-screen bg-background">
-        <Hero ready={ready} instagram={branch.instagram} />
+    <div className="grain relative min-h-screen bg-background">
+      <Hero ready={ready} instagram={contact.instagram} />
 
-        <CategoryNav categories={navCategories} />
+      <CategoryNav categories={navCategories} />
 
-        <IngredientMarquee words={ingredients} />
+      <IngredientMarquee words={ingredients} />
 
-        {/* Menu */}
-        <div className="relative">
-          <MenuBackdrop />
-          <main
-            id="menu"
-            className="container relative mx-auto scroll-mt-24 px-4 pb-10 pt-20 md:pt-28"
-          >
-            <div className="mx-auto max-w-6xl">
-              <div className="mb-4 flex flex-col items-center text-center">
-                <motion.span
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
-                  className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-body text-xs text-burger-red-light"
+      {/* Menu */}
+      <div className="relative">
+        <MenuBackdrop />
+        <main
+          id="menu"
+          className="container relative mx-auto scroll-mt-24 px-4 pb-16 pt-20 md:pb-24 md:pt-28"
+        >
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-4 flex flex-col items-center text-center">
+              <motion.span
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+                className="glass mb-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-body text-xs text-white"
+              >
+                <Flame className="h-3.5 w-3.5" />
+                منوی برگرد
+              </motion.span>
+              <motion.div
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                className="overflow-hidden pb-2"
+              >
+                <motion.h2
+                  variants={{ hidden: { y: "105%" }, show: { y: "0%" } }}
+                  transition={{ duration: 1, ease: EASE_OUT_EXPO }}
+                  className="font-display text-5xl text-white drop-shadow-[0_6px_20px_rgba(80,0,0,0.35)] md:text-8xl"
                 >
-                  <Flame className="h-3.5 w-3.5" />
-                  منوی برگرد
-                </motion.span>
-                <motion.div
-                  initial="hidden"
-                  whileInView="show"
-                  viewport={{ once: true }}
-                  className="overflow-hidden pb-2"
-                >
-                  <motion.h2
-                    variants={{ hidden: { y: "105%" }, show: { y: "0%" } }}
-                    transition={{ duration: 1, ease: EASE_OUT_EXPO }}
-                    className="font-display text-5xl text-cream md:text-8xl"
-                  >
-                    چی <span className="text-gradient-fire">می‌خوای</span>؟
-                  </motion.h2>
-                </motion.div>
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.8, delay: 0.3 }}
-                  className="mt-3 max-w-md font-body text-sm leading-7 text-muted-foreground md:text-base"
-                >
-                  <span className="hint-hover">
-                    ماوس رو روی هر برگر نگه دار تا لایه‌هاش از هم باز بشن.
-                  </span>
-                  <span className="hint-touch">
-                    روی عکس هر برگر بزن تا لایه‌هاش از هم باز بشن.
-                  </span>
-                </motion.p>
-              </div>
-
-              {visibleSections.map((section, i) => (
-                <MenuSection
-                  key={section.title}
-                  title={section.title}
-                  items={section.items}
-                  index={i}
-                />
-              ))}
+                  چی <span className="text-ink">می‌خوای</span>؟
+                </motion.h2>
+              </motion.div>
+              <motion.p
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8, delay: 0.3 }}
+                className="mt-3 max-w-md font-body text-sm leading-7 text-white/85 md:text-base"
+              >
+                اسکرول کن تا لایه‌های هر برگر خودشون از هم باز بشن؛ برای جمع
+                کردنش روی عکس بزن.
+              </motion.p>
             </div>
-          </main>
-        </div>
 
-        {/* Entertainment */}
-        <GameSection />
-
-        {/* Location */}
-        <LocationSection branch={branch} />
-
-        <Footer branch={branch} />
+            {visibleSections.map((section) => (
+              <MenuSection
+                key={section.title}
+                title={section.title}
+                items={section.items}
+              />
+            ))}
+          </div>
+        </main>
       </div>
-    </ActiveCardProvider>
+
+      {/* Entertainment */}
+      <GameSection />
+
+      {/* Location */}
+      <LocationSection contact={contact} />
+
+      <Footer contact={contact} />
+    </div>
   );
 };
 

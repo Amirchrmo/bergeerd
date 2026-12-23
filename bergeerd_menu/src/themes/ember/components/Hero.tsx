@@ -9,8 +9,8 @@ import {
   type MotionValue,
 } from "motion/react";
 import { ArrowDown, Gamepad2, Instagram } from "lucide-react";
-import LOGOHeader from "@/assets/bergerd1 tp.gif";
-import LOGOTITLE from "@/assets/LOGO-title.png";
+import { LOGO_ANIMATED, WORDMARK } from "@/assets/brand";
+import { isChristmas } from "@/seasonal/season";
 import { LAYER_SPECS, LayerDefs } from "@/themes/ember/components/burger/layerArt";
 import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
 import { scrollToId } from "@/themes/ember/lib/smoothScroll";
@@ -21,7 +21,7 @@ import { instagramUrl } from "@/core/format";
 interface HeroProps {
   /** True once the intro loader has finished; starts the entrance. */
   ready: boolean;
-  /** The branch's Instagram username; the link is hidden when empty. */
+  /** The restaurant's Instagram username; the link is hidden when empty. */
   instagram: string;
 }
 
@@ -108,7 +108,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
           transition={{ duration: 0.8, ease: EASE_OUT_EXPO, delay: 0.5 }}
           className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-5 md:px-10"
         >
-          <div className="flex items-center gap-1 font-body text-sm">
+          <div className="glass flex items-center gap-1 rounded-full p-1 font-body text-sm">
             {[
               ["menu", "منو"],
               ["entertainment", "بازی"],
@@ -129,17 +129,18 @@ const Hero = ({ ready, instagram }: HeroProps) => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="اینستاگرام برگرد"
-              className="grid h-10 w-10 place-items-center rounded-full border border-white/30 text-white transition-colors hover:bg-white hover:text-brand"
+              className="glass grid h-10 w-10 place-items-center rounded-full text-white transition-colors hover:bg-white hover:text-brand"
             >
               <Instagram className="h-4 w-4" />
             </a>
           )}
         </motion.nav>
 
-        {/* floating ingredients */}
-        {FLOATERS.map((f, i) => (
-          <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
-        ))}
+        {/* floating ingredients; part of the original design, off at Christmas */}
+        {!isChristmas &&
+          FLOATERS.map((f, i) => (
+            <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
+          ))}
 
         {/* content */}
         <motion.div
@@ -148,7 +149,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
         >
           <motion.div style={{ x: logoX, y: logoY }}>
             <motion.img
-              src={LOGOHeader}
+              src={LOGO_ANIMATED}
               alt="لوگوی برگرد"
               initial={{ scale: 0.4, opacity: 0, rotate: -12 }}
               animate={show}
@@ -163,7 +164,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
 
           <div className="overflow-hidden">
             <motion.img
-              src={LOGOTITLE}
+              src={WORDMARK}
               alt="برگرد — Bergeerd"
               initial={{ y: "110%" }}
               animate={show}
@@ -203,7 +204,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
             </Magnetic>
             <button
               onClick={() => scrollToId("entertainment")}
-              className="flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-7 py-4 font-body text-base font-bold text-white backdrop-blur transition-colors duration-300 hover:bg-white/20 active:scale-95"
+              className="glass flex items-center gap-2 rounded-full px-7 py-4 font-body text-base font-bold text-white transition-colors duration-300 hover:bg-white/20 active:scale-95"
             >
               <Gamepad2 className="h-5 w-5" />
               بازی

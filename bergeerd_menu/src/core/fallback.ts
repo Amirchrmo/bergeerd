@@ -1,24 +1,24 @@
 /**
- * Offline copy of the default (Ardabil) branch. The site root renders it
- * instantly while the API loads and keeps showing it if the API cannot be
- * reached, so a scanned QR code always opens a menu. Branch details mirror
- * seeder.DefaultBranch in bergeerd_api.
+ * Offline copy of the menu. The site renders it instantly while the API loads
+ * and keeps showing it if the API cannot be reached, so a scanned QR code
+ * always opens a menu. Contact details mirror seeder.DefaultBranch in
+ * bergeerd_api.
  */
-import type { BranchMenu, MenuItem } from "./types";
-import classicBurger from "@/assets/real-classic.jpg";
-import karamel from "@/assets/real-karamel.jpg";
-import spoicy from "@/assets/real-spoicy.jpg";
-import chiz from "@/assets/real-chiz.jpg";
-import mash from "@/assets/real-mashroom.jpg";
-import doody from "@/assets/real-doody.jpg";
-import mahali from "@/assets/real-mahali.jpg";
-import beyken from "@/assets/real-beyken.jpg";
-import chiken from "@/assets/real-chiken.jpg";
+import type { Menu, MenuItem } from "./types";
+import classicBurger from "@/assets/web/real-classic.webp";
+import karamel from "@/assets/web/real-karamel.webp";
+import spoicy from "@/assets/web/real-spoicy.webp";
+import chiz from "@/assets/web/real-chiz.webp";
+import mash from "@/assets/web/real-mashroom.webp";
+import doody from "@/assets/web/real-doody.webp";
+import mahali from "@/assets/web/real-mahali.webp";
+import beyken from "@/assets/web/real-beyken.webp";
+import chiken from "@/assets/web/real-chiken.webp";
 
-import friesImage from "@/assets/sibzamini.jpg";
-import topImage from "@/assets/top.png";
-import cola from "@/assets/cola.jpg";
-import fanta from "@/assets/fanta.png";
+import friesImage from "@/assets/web/sibzamini.webp";
+import topImage from "@/assets/web/top.webp";
+import cola from "@/assets/web/cola.webp";
+import fanta from "@/assets/web/fanta.webp";
 
 const burgers: MenuItem[] = [
   {
@@ -236,12 +236,8 @@ const drinks: MenuItem[] = [
   },
 ];
 
-export const FALLBACK_MENU: BranchMenu = {
-  branch: {
-    slug: "ardabil",
-    name: "اردبیل",
-    theme: "ember",
-    isDefault: true,
+export const FALLBACK_MENU: Menu = {
+  contact: {
     address: "اردبیل، پارک شهریار",
     phone: "+98 919 399 8029",
     hours: "هر روز ۱۲ تا ۱۵ : ۱۱",

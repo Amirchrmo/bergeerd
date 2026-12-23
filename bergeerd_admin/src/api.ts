@@ -1,7 +1,5 @@
 import type {
   ApiError,
-  Branch,
-  BranchInput,
   Category,
   CategoryInput,
   LoginResponse,
@@ -9,6 +7,7 @@ import type {
   MenuItemInput,
   UploadResponse,
 } from "./types";
+import { shrinkPhoto } from "./lib/shrinkPhoto";
 
 const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:8080/api").replace(
   /\/$/,
@@ -95,7 +94,6 @@ const STATUS_MESSAGES: Record<number, string> = {
   400: "اطلاعات واردشده معتبر نیست؛ فیلدها را بررسی کنید (مثلاً شناسهٔ تکراری).",
   401: "نشست شما تمام شده؛ دوباره وارد شوید.",
   404: "مورد درخواستی پیدا نشد.",
-  409: "این عملیات مجاز نیست.",
   413: "فایل بیش از حد بزرگ است.",
 };
 
@@ -109,30 +107,13 @@ export function login(username: string, password: string): Promise<LoginResponse
   return request<LoginResponse>("/auth/login", json("POST", { username, password }), false);
 }
 
-// ----- Branches -----
-export function listBranches(): Promise<Branch[]> {
-  return request<Branch[]>("/admin/branches");
+// ----- Menu items -----
+export function listMenuItems(): Promise<MenuItem[]> {
+  return request<MenuItem[]>("/admin/menu");
 }
 
-export function createBranch(input: BranchInput): Promise<Branch> {
-  return request<Branch>("/admin/branches", json("POST", input));
-}
-
-export function updateBranch(id: string, input: BranchInput): Promise<Branch> {
-  return request<Branch>(`/admin/branches/${id}`, json("PUT", input));
-}
-
-export function deleteBranch(id: string): Promise<void> {
-  return request<void>(`/admin/branches/${id}`, { method: "DELETE" });
-}
-
-// ----- Menu items (scoped to a branch) -----
-export function listMenuItems(branchId: string): Promise<MenuItem[]> {
-  return request<MenuItem[]>(`/admin/menu?branch_id=${branchId}`);
-}
-
-export function createMenuItem(branchId: string, input: MenuItemInput): Promise<MenuItem> {
-  return request<MenuItem>("/admin/menu", json("POST", { ...input, branch_id: branchId }));
+export function createMenuItem(input: MenuItemInput): Promise<MenuItem> {
+  return request<MenuItem>("/admin/menu", json("POST", input));
 }
 
 export function updateMenuItem(id: string, input: MenuItemInput): Promise<MenuItem> {
@@ -143,13 +124,13 @@ export function deleteMenuItem(id: string): Promise<void> {
   return request<void>(`/admin/menu/${id}`, { method: "DELETE" });
 }
 
-// ----- Categories (scoped to a branch) -----
-export function listCategories(branchId: string): Promise<Category[]> {
-  return request<Category[]>(`/admin/categories?branch_id=${branchId}`);
+// ----- Categories -----
+export function listCategories(): Promise<Category[]> {
+  return request<Category[]>("/admin/categories");
 }
 
-export function createCategory(branchId: string, input: CategoryInput): Promise<Category> {
-  return request<Category>("/admin/categories", json("POST", { ...input, branch_id: branchId }));
+export function createCategory(input: CategoryInput): Promise<Category> {
+  return request<Category>("/admin/categories", json("POST", input));
 }
 
 export function updateCategory(id: string, input: CategoryInput): Promise<Category> {
@@ -161,9 +142,9 @@ export function deleteCategory(id: string): Promise<void> {
 }
 
 // ----- Image upload -----
-export function uploadImage(file: File): Promise<UploadResponse> {
+export async function uploadImage(file: File): Promise<UploadResponse> {
   const form = new FormData();
-  form.append("image", file);
+  form.append("image", await shrinkPhoto(file));
   return request<UploadResponse>("/admin/upload", {
     method: "POST",
     body: form,

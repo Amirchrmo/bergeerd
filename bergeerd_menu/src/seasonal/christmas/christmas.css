@@ -1,0 +1,112 @@
+/* ============================================================
+   Christmas — a temporary seasonal layer over the original design.
+
+   Switch: the data-season="christmas" attribute on <html> in
+   index.html. Every rule here is scoped to it, so without the
+   attribute this file does nothing and the site is the original.
+   Components read the same switch from seasonal/season.ts for the
+   mascot's hat and to leave out the hero's floating ingredients.
+
+   Symbols only: snow, lights, snow caps and the hat, on the
+   original colours. Nothing here may change layout.
+   ============================================================ */
+
+/* ---------------- falling snow (every page) ----------------
+   One seamless tile at two sizes and speeds. Each layer moves by
+   exactly one tile, on the compositor: no JavaScript, no repaints. */
+[data-season="christmas"] body::before,
+[data-season="christmas"] body::after {
+  --tile: 720px;
+  content: "";
+  position: fixed;
+  inset: calc(-1 * var(--tile)) -14px 0;
+  z-index: 101;
+  pointer-events: none;
+  background: url("./snow.svg") 0 0 / auto var(--tile);
+  opacity: 0.6;
+  will-change: transform;
+  animation:
+    xmas-fall 21s linear infinite,
+    xmas-sway 5s ease-in-out infinite alternate;
+}
+[data-season="christmas"] body::before {
+  --tile: 440px;
+  background-position-x: 130px;
+  opacity: 0.4;
+  animation-duration: 24s, 7s;
+}
+@keyframes xmas-fall {
+  to {
+    translate: 0 var(--tile);
+  }
+}
+@keyframes xmas-sway {
+  from {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(14px);
+  }
+}
+
+/* ---------------- string lights, and snowy hills in the hero ---------------- */
+[data-season="christmas"] header > .bg-brand {
+  background-image: url("./lights.svg"), url("./hills.svg");
+  background-position: 50% 0, 50% 100%;
+  background-size: 320px 64px, max(100%, 860px) auto;
+  background-repeat: repeat-x, no-repeat;
+}
+[data-season="christmas"] header > .bg-brand::before,
+[data-season="christmas"] header > .bg-brand::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 64px;
+  pointer-events: none;
+  background: url("./lights-lit.svg") 50% 0 / 320px 128px repeat-x;
+  animation: xmas-twinkle 1.8s ease-in-out infinite alternate;
+}
+[data-season="christmas"] header > .bg-brand::after {
+  background-position-y: -64px;
+  animation-delay: -1.8s;
+}
+@keyframes xmas-twinkle {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------------- snow resting on things ---------------- */
+/* Menu items */
+[data-season="christmas"] .glass-rim {
+  position: relative;
+}
+[data-season="christmas"] .glass-rim::after {
+  content: "";
+  position: absolute;
+  inset: -9px 10px auto;
+  height: 24px;
+  pointer-events: none;
+  background: url("./snow-cap.svg") 0 0 / 100% 100% no-repeat;
+}
+
+/* Snow lying along the footer's top edge (!important: inline style). */
+[data-season="christmas"] footer.overflow-hidden {
+  background:
+    radial-gradient(circle at 50% -14px, #fff 34px, transparent 35px) 0 0 / 62px 40px repeat-x,
+    radial-gradient(circle at 50% -26px, #cfe4e4 53px, transparent 54px) 21px 0 / 94px 40px repeat-x,
+    linear-gradient(180deg, hsl(0 84% 38%), hsl(0 80% 28%)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-season="christmas"] body::before,
+  [data-season="christmas"] body::after {
+    display: none;
+  }
+  [data-season="christmas"] header > .bg-brand::before,
+  [data-season="christmas"] header > .bg-brand::after {
+    animation: none;
+  }
+}

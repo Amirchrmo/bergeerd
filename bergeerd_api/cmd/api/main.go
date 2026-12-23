@@ -52,7 +52,7 @@ func main() {
 	menuRepo := repository.NewMenuItemRepo(db)
 	adminRepo := repository.NewAdminRepo(db)
 
-	// Bring a single-menu database to the multi-branch schema (no-op once done).
+	// Make sure the restaurant's record exists and owns the menu (no-op once done).
 	def, err := repository.MigrateToBranches(ctx, db, seeder.DefaultBranch())
 	if err != nil {
 		log.Fatalf("migrate: %v", err)
@@ -68,7 +68,7 @@ func main() {
 
 	categorySvc := service.NewCategoryService(categoryRepo)
 	menuSvc := service.NewMenuService(menuRepo, store, categorySvc)
-	branchSvc := service.NewBranchService(branchRepo, categorySvc, menuSvc)
+	branchSvc := service.NewBranchService(branchRepo)
 	jwtSvc := auth.NewJWTService(cfg.JWTSecret, cfg.JWTExpHours)
 	authSvc := service.NewAuthService(adminRepo, jwtSvc)
 
@@ -76,7 +76,6 @@ func main() {
 
 	router := server.New(cfg,
 		handler.NewAuthHandler(authSvc),
-		handler.NewBranchHandler(branchSvc),
 		handler.NewMenuHandler(menuSvc, branchSvc),
 		handler.NewCategoryHandler(categorySvc, branchSvc),
 		jwtSvc,

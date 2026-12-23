@@ -23,7 +23,7 @@ func NewCategoryService(repo *repository.CategoryRepo) *CategoryService {
 	return &CategoryService{repo: repo}
 }
 
-var errDuplicateCategory = validation.NewFieldError("slug", "a category with this slug already exists in this branch")
+var errDuplicateCategory = validation.NewFieldError("slug", "a category with this slug already exists")
 
 // List returns a branch's categories in display order.
 func (s *CategoryService) List(ctx context.Context, branchID primitive.ObjectID) ([]models.Category, error) {
@@ -108,20 +108,6 @@ func (s *CategoryService) SeedIfEmpty(ctx context.Context, branchID primitive.Ob
 		return err
 	}
 	return s.repo.InsertMany(ctx, withBranch(cats, branchID))
-}
-
-// copyBranch copies every category of one branch into another.
-func (s *CategoryService) copyBranch(ctx context.Context, from, to primitive.ObjectID) error {
-	cats, err := s.repo.List(ctx, from)
-	if err != nil {
-		return err
-	}
-	return s.repo.InsertMany(ctx, withBranch(cats, to))
-}
-
-// deleteBranch removes every category of a branch.
-func (s *CategoryService) deleteBranch(ctx context.Context, branchID primitive.ObjectID) error {
-	return s.repo.DeleteByBranch(ctx, branchID)
 }
 
 // withBranch returns fresh copies of cats that belong to branchID.

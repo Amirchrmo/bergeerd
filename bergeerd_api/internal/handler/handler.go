@@ -4,7 +4,6 @@ package handler
 import (
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -19,8 +18,6 @@ func fail(c *gin.Context, err error, what string) {
 		httputil.Error(c, httputil.NewAPIError(http.StatusNotFound, what+" not found"))
 	case errors.Is(err, service.ErrInvalidImage):
 		httputil.Error(c, httputil.NewAPIError(http.StatusBadRequest, err.Error()))
-	case errors.Is(err, service.ErrDefaultBranch):
-		httputil.Error(c, httputil.NewAPIError(http.StatusConflict, err.Error()))
 	default:
 		httputil.Error(c, err) // validation errors and unknown errors
 	}
@@ -37,11 +34,4 @@ func bind(c *gin.Context, dst any) bool {
 
 func deleted(c *gin.Context) {
 	httputil.OK(c, gin.H{"deleted": true})
-}
-
-func str(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return strings.TrimSpace(*p)
 }

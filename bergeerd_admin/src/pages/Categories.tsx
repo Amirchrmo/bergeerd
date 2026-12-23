@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Category, CategoryInput } from "../types";
 import { createCategory, deleteCategory, updateCategory } from "../api";
-import { useBranch } from "../branch";
 import { useCategories } from "../hooks/useCategories";
 import { useSubmit } from "../hooks/useSubmit";
 import {
@@ -20,10 +19,9 @@ import {
   inputCls,
 } from "../components/ui";
 
-/** Categories of the selected branch. */
+/** The categories of the menu. */
 export default function Categories() {
-  const { current: branch } = useBranch();
-  const { categories, error: loadError, reload } = useCategories(branch!.id);
+  const { categories, error: loadError, reload } = useCategories();
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [editing, setEditing] = useState<Category | null>(null);
@@ -42,7 +40,7 @@ export default function Categories() {
       await updateCategory(editing.id, input);
       setSuccess(`دستهٔ «${input.title || editing.title}» با موفقیت ویرایش شد.`);
     } else {
-      await createCategory(branch!.id, input);
+      await createCategory(input);
       setSuccess(`دستهٔ «${input.title}» با موفقیت ساخته شد.`);
     }
     setShowForm(false);
@@ -72,11 +70,7 @@ export default function Categories() {
   return (
     <div>
       <PageHeader
-        title={
-          <>
-            دسته‌بندی‌ها <span className="text-brand">— {branch!.name}</span>
-          </>
-        }
+        title="دسته‌بندی‌ها"
         subtitle="ترتیب نمایش در سایت مطابق ستون «ترتیب» است (عدد کوچک‌تر = بالاتر)."
         action={
           <PrimaryButton

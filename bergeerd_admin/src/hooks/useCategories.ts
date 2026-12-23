@@ -3,25 +3,23 @@ import { listCategories } from "../api";
 import type { Category } from "../types";
 
 /**
- * A branch's categories, plus the `{ value, label }` options (in display
+ * The menu's categories, plus the `{ value, label }` options (in display
  * order) used by the menu page's tabs and the item form.
  */
-export function useCategories(branchId: string | undefined) {
+export function useCategories() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState("");
 
   const reload = useCallback(async () => {
-    if (!branchId) return;
     try {
-      setCategories(await listCategories(branchId));
+      setCategories(await listCategories());
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا در بارگذاری دسته‌ها");
     }
-  }, [branchId]);
+  }, []);
 
   useEffect(() => {
-    setCategories([]);
     reload();
   }, [reload]);
 

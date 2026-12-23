@@ -18,7 +18,6 @@ import (
 func New(
 	cfg *config.Config,
 	authH *handler.AuthHandler,
-	branchH *handler.BranchHandler,
 	menuH *handler.MenuHandler,
 	categoryH *handler.CategoryHandler,
 	jwtSvc *auth.JWTService,
@@ -48,27 +47,19 @@ func New(
 
 	api := r.Group("/api")
 	{
-		// Public menus for the website. They change whenever the admin saves,
+		// Public menu for the website. It changes whenever the admin saves,
 		// so browsers and the CDN must never serve a stale copy.
 		pub := api.Group("", noCacheMiddleware)
 		{
-			pub.GET("/menu", menuH.DefaultMenu) // default branch; shape kept for old clients
-			pub.GET("/branches/:slug/menu", menuH.BranchMenu)
+			pub.GET("/menu", menuH.Sections)
+			pub.GET("/branches/:slug/menu", menuH.Site)
 		}
 
 		api.POST("/auth/login", authH.Login)
 
-		// Admin endpoints (JWT-protected). Listing and creating take the
-		// branch via ?branch_id= / "branch_id" and default to the default
-		// branch, so admin panels that predate branches keep working.
+		// Admin endpoints (JWT-protected).
 		admin := api.Group("/admin", middleware.JWTAuth(jwtSvc))
 		{
-			admin.GET("/branches", branchH.List)
-			admin.GET("/branches/:id", branchH.Get)
-			admin.POST("/branches", branchH.Create)
-			admin.PUT("/branches/:id", branchH.Update)
-			admin.DELETE("/branches/:id", branchH.Delete)
-
 			admin.GET("/menu", menuH.List)
 			admin.GET("/menu/:id", menuH.Get)
 			admin.POST("/menu", menuH.Create)

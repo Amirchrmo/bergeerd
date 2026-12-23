@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { MenuItem, MenuItemInput } from "../types";
 import { createMenuItem, deleteMenuItem, listMenuItems, updateMenuItem } from "../api";
-import { siteUrl, useBranch } from "../branch";
 import ItemForm from "../components/ItemForm";
 import {
   ActiveBadge,
@@ -17,10 +16,11 @@ import {
 } from "../components/ui";
 import { useCategories } from "../hooks/useCategories";
 
-/** Menu items of the selected branch. */
+// The public site; empty = same origin (production, where the panel is /admin/).
+const SITE_URL = (import.meta.env.VITE_SITE_URL || "").replace(/\/$/, "");
+
+/** The items on the menu. */
 export default function Dashboard() {
-  const { current: branch } = useBranch();
-  const branchId = branch!.id;
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,23 +29,20 @@ export default function Dashboard() {
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
 
-  const { categories, options: catOptions, titleBySlug, error: catError } = useCategories(branchId);
+  const { categories, options: catOptions, titleBySlug, error: catError } = useCategories();
 
   const load = useCallback(async () => {
     setError("");
     try {
-      setItems(await listMenuItems(branchId));
+      setItems(await listMenuItems());
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا در بارگذاری");
     } finally {
       setLoading(false);
     }
-  }, [branchId]);
+  }, []);
 
   useEffect(() => {
-    setLoading(true);
-    setItems([]);
-    setActiveCat("all");
     load();
   }, [load]);
 
@@ -82,7 +79,7 @@ export default function Dashboard() {
     if (editing) {
       await updateMenuItem(editing.id, input);
     } else {
-      await createMenuItem(branchId, input);
+      await createMenuItem(input);
     }
     setShowForm(false);
     setEditing(null);
@@ -111,15 +108,11 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader
-        title={
-          <>
-            مدیریت منو <span className="text-brand">— {branch!.name}</span>
-          </>
-        }
+        title="مدیریت منو"
         subtitle={
           <>
             ترتیب نمایش با عدد کوچک‌تر = بالاتر در سایت. برای تغییر سریع قیمت روی آن بزنید.{" "}
-            <a href={siteUrl(branch!)} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+            <a href={`${SITE_URL}/`} target="_blank" rel="noreferrer" className="text-brand hover:underline">
               مشاهده در سایت ↗
             </a>
           </>
@@ -156,11 +149,11 @@ export default function Dashboard() {
         <div className="text-center py-20 text-warm-gray/50">در حال بارگذاری...</div>
       ) : noCategories ? (
         <EmptyState>
-          این شعبه هنوز دسته‌ای ندارد. ابتدا در{" "}
+          هنوز دسته‌ای وجود ندارد. ابتدا در{" "}
           <Link to="/categories" className="text-brand hover:underline">
             دسته‌بندی‌ها
           </Link>{" "}
-          دسته بسازید، یا هنگام ساخت شعبه منوی شعبهٔ دیگری را کپی کنید.
+          دسته بسازید.
         </EmptyState>
       ) : filtered.length === 0 ? (
         <EmptyState>آیتمی وجود ندارد. روی «افزودن آیتم» بزنید.</EmptyState>
@@ -222,7 +215,7 @@ export default function Dashboard() {
       {deleteTarget && (
         <ConfirmDialog
           title="حذف آیتم"
-          message={`آیا از حذف «${deleteTarget.name}» از منوی ${branch!.name} مطمئن هستید؟ این عملیات قابل بازگشت نیست.`}
+          message={`آیا از حذف «${deleteTarget.name}» از منو مطمئن هستید؟ این عملیات قابل بازگشت نیست.`}
           confirmLabel="حذف"
           onConfirm={handleDelete}
           onCancel={() => setDeleteTarget(null)}

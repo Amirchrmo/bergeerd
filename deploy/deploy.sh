@@ -5,9 +5,8 @@
 #   deploy/deploy.sh admin   # build the admin panel, upload it to web/admin/
 #   deploy/deploy.sh menu    # build the website, snapshot the live one, upload it
 #
-# When API and frontend changes ship together, deploy the API first: it keeps
-# serving the previous admin panel and website (GET /api/menu, and admin
-# requests without branch_id, target the default branch).
+# When API and frontend changes ship together, deploy the API first, so it is
+# ready for what the new admin panel and website ask for.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -79,14 +78,14 @@ deploy_menu() {
   echo "deploy menu: installing rollback script and snapshotting the live site ($stamp)"
   rsync -e "$RSH" "$ROOT/deploy/server-rollback.sh" "$HOST:$REMOTE/rollback.sh"
   "${SSH[@]}" "chmod +x $REMOTE/rollback.sh && mkdir -p $REMOTE/releases \
-    && rsync -a --exclude '/admin/' $REMOTE/web/ $REMOTE/releases/$stamp/ \
+    && rsync -a --exclude '/admin/' --exclude '/photos/' $REMOTE/web/ $REMOTE/releases/$stamp/ \
     && ls -1d $REMOTE/releases/* | sort | head -n -10 | xargs -r rm -rf"
 
   echo "deploy menu: uploading $ver"
   # Hashed assets go first and are never deleted: the CDN may serve an older
   # index.html for a while, and the files it references must still exist.
   rsync -az -e "$RSH" dist/assets/ "$HOST:$REMOTE/web/assets/"
-  rsync -az --delete --exclude '/admin/' --exclude '/assets/' -e "$RSH" dist/ "$HOST:$REMOTE/web/"
+  rsync -az --delete --exclude '/admin/' --exclude '/photos/' --exclude '/assets/' -e "$RSH" dist/ "$HOST:$REMOTE/web/"
 
   local code live
   code=$(http_code "$SITE/")
