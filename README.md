@@ -85,8 +85,8 @@ colours override the default tokens under `html[data-theme="<key>"]` (see
 
 ### Seasonal theme (Christmas)
 
-A temporary layer over every design: snow, string lights, evergreen and red
-colours, and the mascot in a Santa hat. It is one stylesheet plus its images in
+A temporary layer over every design, on its original colours: snow, string
+lights, snow caps, and the mascot in a Santa hat. It is one stylesheet plus its images in
 `bergeerd_menu/src/seasonal/christmas/`; no component or original asset is
 changed. The switch is the `data-season="christmas"` attribute on `<html>` in
 `bergeerd_menu/index.html`. Without it, the site is exactly the original.

@@ -5,31 +5,9 @@
    index.html. Every rule here is scoped to it, so without the
    attribute this file does nothing and the site is the original.
 
-   Paint only: colours, backgrounds, pseudo-elements and the
-   mascot's picture. Nothing here may change layout.
+   Symbols only: snow, lights, snow caps and the mascot's hat, on
+   the original colours. Nothing here may change layout.
    ============================================================ */
-
-/* ---------------- colours ---------------- */
-:root[data-season="christmas"] {
-  --background: 160 46% 6%;
-  --card: 354 66% 20%;
-  --muted-foreground: 40 22% 74%;
-  --border: 158 22% 20%;
-  --primary: 355 82% 45%;
-  --gradient-red: linear-gradient(135deg, hsl(4 96% 68%), hsl(355 84% 54%));
-  --xmas-pine: hsl(158 62% 17%);
-  --xmas-red: hsl(355 82% 41%);
-}
-:root[data-season="christmas"][data-theme="paper"] {
-  --background: 165 26% 91%;
-  --foreground: 160 48% 12%;
-  --card: 0 0% 100%;
-  --card-foreground: 160 48% 12%;
-  --primary: 355 82% 41%;
-  --muted: 160 18% 84%;
-  --muted-foreground: 160 14% 32%;
-  --border: 160 18% 76%;
-}
 
 /* ---------------- falling snow (every page) ----------------
    One seamless tile at two sizes and speeds. Each layer moves by
@@ -81,40 +59,18 @@
 [data-season="christmas"] img[src*="bergerd1"] {
   content: url("./mascot-hat-animated.webp");
 }
-[data-season="christmas"] img[src*="LOGO-header"].rounded-full {
-  background-color: var(--xmas-pine);
+/* The white mascot needs a backing to show on the light design. */
+[data-season="christmas"][data-theme="paper"] img[src*="LOGO-header"] {
+  background-color: hsl(var(--primary));
 }
 
-/* ---------------- big panels: evergreen ----------------
-   Splash and loader, hero, the panel behind the menu, and the
-   not-found / error screen. */
-[data-season="christmas"] [role="status"].bg-brand,
-[data-season="christmas"] header > .bg-brand,
-[data-season="christmas"] [aria-hidden].bg-brand,
-[data-season="christmas"] main.min-h-screen {
-  background: radial-gradient(90% 70% at 50% 42%, hsl(157 58% 25%), hsl(160 66% 11%)) hsl(160 66% 11%);
-}
+/* ---------------- string lights, and snowy hills in the hero ---------------- */
 [data-season="christmas"] header > .bg-brand {
-  background:
-    url("./lights.svg") 50% 0 / 320px 64px repeat-x,
-    url("./hills.svg") 50% 100% / max(100%, 860px) auto no-repeat,
-    radial-gradient(90% 70% at 50% 42%, hsl(157 58% 25%), hsl(160 66% 11%));
+  background-image: url("./lights.svg"), url("./hills.svg");
+  background-position: 50% 0, 50% 100%;
+  background-size: 320px 64px, max(100%, 860px) auto;
+  background-repeat: repeat-x, no-repeat;
 }
-[data-season="christmas"] [aria-hidden].bg-brand > [class*="radial-gradient"] {
-  background: radial-gradient(120% 70% at 50% 30%, hsl(157 55% 27% / 0.8), transparent 70%);
-}
-[data-season="christmas"] [aria-hidden].bg-brand > [class*="inset_0_0_160px"] {
-  box-shadow: inset 0 0 160px hsl(160 80% 5% / 0.7);
-}
-/* The floating ingredients' red-tinted shadow, retinted for green. */
-[data-season="christmas"] header [class*="rgba(60,0,0"] {
-  filter: drop-shadow(0 24px 24px hsl(160 80% 4% / 0.5));
-}
-[data-season="christmas"] #menu .text-ink {
-  color: hsl(var(--gold));
-}
-
-/* ---------------- twinkling string lights ---------------- */
 [data-season="christmas"] header > .bg-brand::before,
 [data-season="christmas"] header > .bg-brand::after,
 [data-season="christmas"][data-theme="paper"] .min-h-screen > header::before,
@@ -149,10 +105,10 @@
   }
 }
 
-/* ---------------- menu items: gift-red cards under snow ---------------- */
+/* ---------------- snow resting on things ---------------- */
+/* Menu items */
 [data-season="christmas"] .glass-rim {
   position: relative;
-  background: linear-gradient(160deg, hsl(354 72% 31%), hsl(352 76% 15%));
 }
 [data-season="christmas"] .glass-rim::after {
   content: "";
@@ -163,31 +119,12 @@
   background: url("./snow-cap.svg") 0 0 / 100% 100% no-repeat;
 }
 
-/* ---------------- smaller surfaces ---------------- */
-/* Ingredient tape: candy cane. */
-[data-season="christmas"] .bg-brand:has(> .marquee-track) {
-  background: repeating-linear-gradient(-50deg, hsl(355 82% 43%) 0 26px, hsl(355 84% 35%) 26px 52px);
-}
-/* Floating nav, map frame, contact cards and the game: frosted pine. */
-[data-season="christmas"] .glass-dark {
-  background:
-    radial-gradient(120% 80% at 0% 0%, hsl(160 60% 90% / 0.16), transparent 55%),
-    linear-gradient(160deg, hsl(158 48% 17% / 0.82), hsl(160 56% 8% / 0.76));
-}
-[data-season="christmas"] #entertainment [role="application"] {
-  background:
-    url("./hills.svg") 50% 100% / 240% auto no-repeat,
-    linear-gradient(180deg, hsl(205 55% 12%), hsl(165 50% 15%));
-}
-[data-season="christmas"] #entertainment [role="application"] > svg > ellipse {
-  fill: hsl(160 60% 5% / 0.35);
-}
 /* Snow lying along the footer's top edge (!important: inline style). */
 [data-season="christmas"] footer.overflow-hidden {
   background:
     radial-gradient(circle at 50% -14px, #fff 34px, transparent 35px) 0 0 / 62px 40px repeat-x,
     radial-gradient(circle at 50% -26px, #cfe4e4 53px, transparent 54px) 21px 0 / 94px 40px repeat-x,
-    linear-gradient(180deg, hsl(355 80% 34%), hsl(353 78% 20%)) !important;
+    linear-gradient(180deg, hsl(0 84% 38%), hsl(0 80% 28%)) !important;
 }
 /* Snow on the paper design's awning. */
 [data-season="christmas"] header > .paper-awning {
@@ -196,10 +133,6 @@
     radial-gradient(circle at 50% -14px, #fff 31px, transparent 32px) 9px 0 / 74px 20px repeat-x,
     repeating-linear-gradient(90deg, hsl(var(--primary)) 0 1.5rem, hsl(var(--card)) 1.5rem 3rem);
 }
-[data-season="christmas"] .paper-dashed {
-  border-bottom-color: hsl(var(--primary) / 0.35);
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-season="christmas"] body::before,
   [data-season="christmas"] body::after {
