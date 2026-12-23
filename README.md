@@ -99,6 +99,10 @@ Most visitors open the site on a phone, so keep downloads small.
 - The waving mascot (`LOGO_ANIMATED`) is 255 KB and does not get smaller by
   encoding it again. The hero shows its first frame (`LOGO_STILL`, 8 KB) until it
   has arrived. If the animation changes, export its first frame again.
+- The CDN sends the JavaScript before the images. So the intro's logo is built
+  into the page and `LOGO_STILL` into the script; keep both under 10 KB.
+- The logos are flat colours: reduced to 8 colours and 8 levels of transparency,
+  lossless WebP is a third of the size and looks the same.
 - Menu photos wait for that animation, or for the first scroll
   (`src/lib/photoHold.ts`).
 - Phones get no glass blur and one layer of snow instead of two. The snow made

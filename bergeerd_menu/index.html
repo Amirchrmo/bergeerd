@@ -88,16 +88,14 @@
           0 18px 44px -22px hsl(0 0% 0% / 0.55);
         animation: intro-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
       }
-      /* The second image is the first thing the hero shows: fetched here, not drawn. */
+      /* The build puts these two images into the page itself (vite.config.ts). */
       .intro-logo {
         width: 78%;
         height: 78%;
-        background:
-          url("/src/assets/web/mascot-small.webp") 50% / contain no-repeat,
-          url("/src/assets/web/mascot-still.webp") 0 0 / 0 0 no-repeat;
+        background: url("/src/assets/web/mascot-small.webp") 50% / contain no-repeat;
       }
       [data-season="christmas"] .intro-logo {
-        background-image: url("/src/seasonal/christmas/mascot-hat-small.webp"), url("/src/seasonal/christmas/mascot-hat-still.webp");
+        background-image: url("/src/seasonal/christmas/mascot-hat-small.webp");
       }
       .intro-shine {
         position: absolute;
@@ -187,7 +185,7 @@
           <span class="intro-shine"></span>
         </div>
         <div class="intro-word">
-          <img src="/src/assets/web/wordmark.webp" alt="Bergeerd" width="480" height="346" />
+          <img src="/src/assets/web/wordmark.webp" alt="Bergeerd" width="480" height="346" fetchpriority="high" />
         </div>
         <div class="intro-bar"></div>
       </div>
