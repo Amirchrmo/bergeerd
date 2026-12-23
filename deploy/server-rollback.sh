@@ -9,7 +9,8 @@
 #   /opt/bergeerd/rollback.sh <name>     # restore a specific snapshot
 #
 # Files are synced *into* web/ (it is bind-mounted into bergeerd-nginx, so the
-# directory itself must not be replaced). web/admin/ is never touched.
+# directory itself must not be replaced). web/admin/ and web/photos/ are never
+# touched.
 set -euo pipefail
 
 BASE=/opt/bergeerd
@@ -29,7 +30,7 @@ if [[ -z "$target" || ! -f "$src/index.html" ]]; then
 fi
 
 echo "rollback: restoring $src -> $WEB"
-rsync -a --delete --exclude '/admin/' "$src/" "$WEB/"
+rsync -a --delete --exclude '/admin/' --exclude '/photos/' "$src/" "$WEB/"
 
 code=$(docker exec bergeerd-nginx curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/ || true)
 echo "rollback: done; bergeerd-nginx / -> HTTP ${code:-?}"
