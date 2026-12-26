@@ -107,9 +107,16 @@ const Footer = ({ contact }: { contact: Contact }) => {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/20 py-6 sm:flex-row">
           <p className="flex items-center gap-1.5 font-persian text-xs text-white/70">
             © {toPersianDigits(1404)} برگرد — تمام حقوق محفوظ است.
-            <span className="mx-1">ساخته‌شده با</span>
-            <Heart className="h-3.5 w-3.5 fill-white text-white" />
-            <span>توسط Arisan</span>
+            <Heart className="ms-1 h-3.5 w-3.5 fill-white text-white" />
+            <a
+              href="https://thisisamirm.ir/services"
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+              className="transition-colors hover:text-white"
+            >
+              Built by Arisan
+            </a>
           </p>
           <button
             onClick={scrollTop}
