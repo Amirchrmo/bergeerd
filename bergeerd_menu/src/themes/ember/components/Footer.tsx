@@ -112,10 +112,9 @@ const Footer = ({ contact }: { contact: Contact }) => {
               href="https://thisisamirm.ir/services"
               target="_blank"
               rel="noopener noreferrer"
-              dir="ltr"
               className="transition-colors hover:text-white"
             >
-              Built by Arisan
+              ساخته شده توسط Arisan
             </a>
           </p>
           <button
