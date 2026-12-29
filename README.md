@@ -97,9 +97,9 @@ Most visitors open the site on a phone, so keep downloads small.
   already has instead of drawing them again.
 - Only the navigation bar blurs what is behind it (`.glass-blur`), and only on
   desktops.
-- The burger layers are pictures (`src/assets/web/layers/`), fetched when a card
-  comes near. `scripts/burger-layers.py` made them and says how to make more.
-
+- The burger layers are pictures (`src/assets/web/layers/`), fetched after
+  the card's photo, or first of all once it is tapped. `scripts/burger-layers.py`
+  made them and says how to make more.
 - `src/assets/web/` holds what the site loads: photos as WebP (1200 px, quality
   85), logos as lossless WebP, the font as WOFF2. `src/assets/` keeps the
   originals, which also seed an empty database.

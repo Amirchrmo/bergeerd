@@ -35,18 +35,25 @@ export const LAYERS = Object.fromEntries(
 ) as Record<LayerKind, Layer>;
 
 /** Longest a burger waits for its pictures before it opens without them. */
-const PATIENCE = 2500;
+const PATIENCE = 8000;
 const loading = new Map<LayerKind, Promise<unknown>>();
+const ready = new Set<LayerKind>();
 
-/** Fetches and decodes a burger's layers, so that they can move at once. */
-export function loadLayers(recipe: BurgerRecipe): Promise<unknown> {
+/**
+ * Fetches and decodes a burger's layers, so that they can move at once.
+ * `now`: a visitor is waiting for them, so they go before anything else.
+ */
+export function loadLayers(recipe: BurgerRecipe, now = false): Promise<unknown> {
   const pending = recipe.layers.map(({ kind }) => {
     let picture = loading.get(kind);
-    if (!picture) {
+    if (!picture || (now && !ready.has(kind))) {
       const img = new Image();
-      img.fetchPriority = "low";
+      img.fetchPriority = now ? "high" : "low";
       img.src = LAYERS[kind].src;
-      picture = img.decode().catch(() => loading.delete(kind)); // try again next time
+      picture = img.decode().then(
+        () => ready.add(kind),
+        () => loading.delete(kind), // try again next time
+      );
       loading.set(kind, picture);
     }
     return picture;

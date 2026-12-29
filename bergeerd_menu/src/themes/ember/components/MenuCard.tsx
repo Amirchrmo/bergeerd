@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView } from "motion/react";
-import { Heart, Layers } from "lucide-react";
+import { motion } from "motion/react";
+import { Heart, Layers, LoaderCircle } from "lucide-react";
 import BurgerStack from "@/themes/ember/components/burger/BurgerStack";
 import { loadLayers } from "@/themes/ember/components/burger/layers";
 import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
@@ -51,29 +51,37 @@ const MenuCard = ({
   const photo = released ? image : "";
 
   /* ---- open / close ---- */
-  const stageRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   // The layers are added to the page by the first tap.
   const [mounted, setMounted] = useState(false);
-  const wanted = useRef(false);
-
-  // Fetch the pictures when the card comes near, so that a tap finds them ready.
-  const near = useInView(stageRef, { margin: "300px 0px", once: true });
+  // On a slow connection a tap can come before the pictures have.
+  const [waiting, setWaiting] = useState(false);
+  const opening = useRef(false);
+  // The live menu may change the ingredients meanwhile.
+  const latest = useRef(recipe);
   useEffect(() => {
-    if (recipe && near && released) loadLayers(recipe);
-  }, [recipe, near, released]);
+    latest.current = recipe;
+  }, [recipe]);
 
   const toggle = async () => {
-    if (!recipe) return;
-    wanted.current = !wanted.current;
-    if (!wanted.current) {
+    // Tapping again while it waits changes nothing: it is about to open.
+    if (!recipe || opening.current) return;
+    if (open) {
       setOpen(false);
       return;
     }
+    opening.current = true;
     setMounted(true);
-    await loadLayers(recipe);
-    await drawn();
-    if (wanted.current) setOpen(true);
+    const slow = setTimeout(() => setWaiting(true), 120);
+    for (let loaded = null; latest.current && loaded !== latest.current; ) {
+      loaded = latest.current;
+      await loadLayers(loaded, true);
+      await drawn();
+    }
+    clearTimeout(slow);
+    opening.current = false;
+    setWaiting(false);
+    setOpen(true);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -120,10 +128,10 @@ const MenuCard = ({
         role={recipe ? "button" : undefined}
         tabIndex={recipe ? 0 : undefined}
         aria-expanded={recipe ? open : undefined}
+        aria-busy={waiting || undefined}
         aria-label={
           recipe ? `${open ? "جمع کردن" : "نمایش"} لایه‌های ${name}` : undefined
         }
-        ref={stageRef}
         onClick={toggle}
         onKeyDown={onKeyDown}
         className={cn(
@@ -138,6 +146,8 @@ const MenuCard = ({
           alt={photo ? imageAlt : ""}
           loading="lazy"
           decoding="async"
+          // The layers come right after the photo, so that a tap finds them ready.
+          onLoad={() => recipe && loadLayers(recipe)}
           draggable={false}
           className={cn(
             "absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out",
@@ -202,8 +212,12 @@ const MenuCard = ({
           {/* what a tap does */}
           {recipe && (
             <span className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white">
-              <Layers className="h-3.5 w-3.5" />
-              {open ? "بزن تا جمع شه" : "بزن تا باز شه"}
+              {waiting ? (
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Layers className="h-3.5 w-3.5" />
+              )}
+              {waiting ? "یه لحظه…" : open ? "بزن تا جمع شه" : "بزن تا باز شه"}
             </span>
           )}
 

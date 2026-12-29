@@ -39,12 +39,15 @@ const MenuSection = ({
   sectionId,
 }: MenuSectionProps) => {
   // Ascending by order → first DOM node = highest priority (far right in RTL).
-  const sortedItems = [...items].sort((a, b) => {
-    const ao = a.order ?? Number.MAX_SAFE_INTEGER;
-    const bo = b.order ?? Number.MAX_SAFE_INTEGER;
-    if (ao !== bo) return ao - bo;
-    return a.name.localeCompare(b.name, "fa");
-  });
+  // Items without one (the static menu) stay as listed, so that nothing moves
+  // when the API answers.
+  const sortedItems = [...items].sort(
+    (a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER),
+  );
+  // By name, so that a card the visitor has already tapped survives that too.
+  const keys = sortedItems.map(
+    ({ name }, i) => `${name}-${sortedItems.slice(0, i).filter((it) => it.name === name).length}`,
+  );
 
   const id = sectionId || `section-${slugify(title)}`;
   const compact = sortedItems.every((it) => !it.description?.trim());
@@ -93,7 +96,7 @@ const MenuSection = ({
           className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4"
         >
           {sortedItems.map((item, i) => (
-            <CompactItem key={`${item.name}-${i}`} item={item} index={i} />
+            <CompactItem key={keys[i]} item={item} index={i} />
           ))}
         </div>
       ) : (
@@ -107,7 +110,7 @@ const MenuSection = ({
         >
           {sortedItems.map((item, i) => (
             <MenuCard
-              key={`${item.name}-${i}`}
+              key={keys[i]}
               name={item.name}
               description={item.description}
               price={item.price}
