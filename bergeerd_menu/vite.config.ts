@@ -32,7 +32,7 @@ export default defineConfig({
   build: {
     // Part of the page, not a request: the CDN sends the JavaScript before any
     // image, and the intro would wait for its logo.
-    assetsInlineLimit: (file) => (/mascot(-hat)?-small\.webp$/.test(file) ? true : undefined),
+    assetsInlineLimit: (file) => (/mascot-small\.webp$/.test(file) ? true : undefined),
   },
   resolve: {
     alias: {

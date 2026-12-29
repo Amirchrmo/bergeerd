@@ -12,7 +12,6 @@ import { ArrowDown, Gamepad2, Instagram } from "lucide-react";
 import { LOGO_ANIMATED, LOGO_STILL, WORDMARK } from "@/assets/brand";
 import { mascotAnimation } from "@/lib/intro";
 import { releasePhotos } from "@/lib/photoHold";
-import { isChristmas } from "@/seasonal/season";
 import { LAYER_SPECS, LayerDefs } from "@/themes/ember/components/burger/layerArt";
 import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
 import { scrollToId } from "@/themes/ember/lib/smoothScroll";
@@ -139,11 +138,10 @@ const Hero = ({ ready, instagram }: HeroProps) => {
           )}
         </motion.nav>
 
-        {/* floating ingredients; part of the original design, off at Christmas */}
-        {!isChristmas &&
-          FLOATERS.map((f, i) => (
-            <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
-          ))}
+        {/* floating ingredients */}
+        {FLOATERS.map((f, i) => (
+          <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
+        ))}
 
         {/* content */}
         <motion.div
