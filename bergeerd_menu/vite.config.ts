@@ -30,9 +30,11 @@ export default defineConfig({
   },
   plugins: [react(), stylesheetAfterIntro()],
   build: {
-    // Part of the page, not a request: the CDN sends the JavaScript before any
-    // image, and the intro would wait for its logo.
-    assetsInlineLimit: (file) => (/mascot-small\.webp$/.test(file) ? true : undefined),
+    // The small logo is part of the page, not a request: the CDN sends the
+    // JavaScript before any image, and the intro would wait for it. The burger
+    // layers stay out of the script; most visitors need only some of them.
+    assetsInlineLimit: (file) =>
+      /mascot-small\.webp$/.test(file) ? true : /\/layers\//.test(file) ? false : undefined,
   },
   resolve: {
     alias: {

@@ -1,13 +1,17 @@
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
+import { useIdle } from "@/themes/ember/hooks/useIdle";
 
 /**
  * Two crossing "tape" bands that scroll ingredient names in opposite
  * directions — a breather between the showcase and the menu.
  */
 const IngredientMarquee = ({ words }: { words: string[] }) => {
-  if (words.length === 0) return null;
+  const ref = useRef<HTMLDivElement>(null);
+  useIdle(ref);
   return (
     <div
+      ref={ref}
+      hidden={words.length === 0}
       aria-hidden="true"
       className="relative z-10 -my-4 overflow-hidden py-14 md:py-20"
     >

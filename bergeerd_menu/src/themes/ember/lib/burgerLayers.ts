@@ -4,8 +4,8 @@
  * The menu data (static fallback and the admin-managed API) only has one flat
  * photo per item, so there are no per-layer image assets to pull apart.
  * Instead, the ingredients named in the existing Persian description are
- * mapped to illustrated SVG layers (see components/burger/layerArt.tsx). No
- * menu data is changed, and items edited in the admin panel are picked up
+ * mapped to pictures of each layer (see components/burger/layers.ts). No menu
+ * data is changed, and items edited in the admin panel are picked up
  * automatically.
  */
 

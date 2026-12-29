@@ -11,7 +11,6 @@ src/
     types.ts       Menu, MenuItem, MenuSectionData, Contact
     format.ts      Persian digits, tel:/Instagram links
   themes/ember/    the design
-  seasonal/        the Christmas layer and its switch (season.ts)
   assets/          original photos and logos; web/ holds the ones the site loads
 ```
 

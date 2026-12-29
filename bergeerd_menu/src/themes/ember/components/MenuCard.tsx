@@ -1,15 +1,8 @@
-import { useMemo, useRef, useState } from "react";
-import {
-  motion,
-  useInView,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useInView } from "motion/react";
 import { Heart, Layers } from "lucide-react";
 import BurgerStack from "@/themes/ember/components/burger/BurgerStack";
+import { loadLayers } from "@/themes/ember/components/burger/layers";
 import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
 import { toPersianDigits } from "@/core/format";
 import { usePhotosReleased } from "@/lib/photoHold";
@@ -31,16 +24,17 @@ export interface MenuCardProps {
 }
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-/** Set once something has faded out, so its glass blur stops costing work. */
-const HIDDEN = { visibility: "hidden" } as const;
+
+/** Two frames: the closed burger has been drawn, so opening it is animated. */
+const drawn = () =>
+  new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
 /**
  * Menu card.
  *
- * Burgers and sandwiches show an exploded view of their layers from the
- * start. Only a click or tap (or Enter/Space) collapses one, which reveals
- * its photo, or opens it again; scrolling never does. Every card also has a
- * pointer-driven tilt and photo parallax, plus the "like" heart.
+ * Every card shows its photo. A click or tap (or Enter/Space) on a burger or
+ * sandwich takes it apart into its layers, and another one puts it back
+ * together; scrolling never does either.
  */
 const MenuCard = ({
   name,
@@ -53,16 +47,40 @@ const MenuCard = ({
   wide = false,
 }: MenuCardProps) => {
   const recipe = useMemo(() => parseBurgerRecipe(description), [description]);
-  const reduced = useReducedMotion();
-  const photo = usePhotosReleased() ? image : "";
+  const released = usePhotosReleased();
+  const photo = released ? image : "";
 
+  /* ---- open / close ---- */
   const stageRef = useRef<HTMLDivElement>(null);
-  const onScreen = useInView(stageRef, { margin: "100px 0px" });
-  // Drawing every burger at once would slow down the first load, so each one is
-  // drawn (already open) while its card is still about two screens away.
-  const near = useInView(stageRef, { margin: "1600px 0px", once: true });
-  const [collapsed, setCollapsed] = useState(false);
-  const open = !!recipe && !collapsed;
+  const [open, setOpen] = useState(false);
+  // The layers are added to the page by the first tap.
+  const [mounted, setMounted] = useState(false);
+  const wanted = useRef(false);
+
+  // Fetch the pictures when the card comes near, so that a tap finds them ready.
+  const near = useInView(stageRef, { margin: "300px 0px", once: true });
+  useEffect(() => {
+    if (recipe && near && released) loadLayers(recipe);
+  }, [recipe, near, released]);
+
+  const toggle = async () => {
+    if (!recipe) return;
+    wanted.current = !wanted.current;
+    if (!wanted.current) {
+      setOpen(false);
+      return;
+    }
+    setMounted(true);
+    await loadLayers(recipe);
+    await drawn();
+    if (wanted.current) setOpen(true);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggle();
+    }
+  };
 
   const [liked, setLiked] = useState(
     () => typeof window !== "undefined" && !!getLikes()[name],
@@ -82,56 +100,14 @@ const MenuCard = ({
     });
   };
 
-  /* ---- pointer tilt / parallax (mouse only) ---- */
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const spring = { stiffness: 150, damping: 18, mass: 0.6 };
-  const sx = useSpring(px, spring);
-  const sy = useSpring(py, spring);
-  const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7]);
-  const rotateX = useTransform(sy, [-0.5, 0.5], [6, -6]);
-  const photoX = useTransform(sx, [-0.5, 0.5], [12, -12]);
-  const photoY = useTransform(sy, [-0.5, 0.5], [10, -10]);
-  const glowX = useTransform(sx, [-0.5, 0.5], [0, 100]);
-  const glowY = useTransform(sy, [-0.5, 0.5], [0, 100]);
-  const glare = useMotionTemplate`radial-gradient(420px circle at ${glowX}% ${glowY}%, hsl(0 0% 100% / 0.16), transparent 45%)`;
-
-  /* ---- open / close ---- */
-  const toggle = () => setCollapsed(open);
-
-  const onPointerLeave = () => {
-    px.set(0);
-    py.set(0);
-  };
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse" || reduced) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width - 0.5);
-    py.set((e.clientY - r.top) / r.height - 0.5);
-  };
-  const onClick = () => {
-    if (recipe) toggle();
-  };
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!recipe) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      toggle();
-    }
-  };
-
   const layerCount = recipe?.layers.length ?? 0;
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 56 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, transform: "translateY(40px)" }}
+      whileInView={{ opacity: 1, transform: "translateY(0px)" }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{
-        duration: 0.9,
-        ease: EASE_OUT_EXPO,
-        delay: (index % 3) * 0.09,
-      }}
+      transition={{ duration: 0.8, ease: EASE_OUT_EXPO, delay: (index % 3) * 0.07 }}
       className={cn(
         "group relative flex h-full flex-col rounded-[28px]",
         wide && "md:flex-row md:items-stretch",
@@ -148,88 +124,50 @@ const MenuCard = ({
           recipe ? `${open ? "جمع کردن" : "نمایش"} لایه‌های ${name}` : undefined
         }
         ref={stageRef}
-        onPointerLeave={onPointerLeave}
-        onPointerMove={onPointerMove}
-        onClick={onClick}
+        onClick={toggle}
         onKeyDown={onKeyDown}
         className={cn(
-          "relative aspect-square shrink-0 select-none overflow-hidden rounded-[22px] bg-black [perspective:900px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+          "relative aspect-square shrink-0 select-none overflow-hidden rounded-[22px] bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
           recipe && "cursor-pointer",
           wide && "md:w-1/2",
         )}
         style={{ WebkitTapHighlightColor: "transparent" }}
       >
-        <motion.div
-          className="absolute inset-0"
-          style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        >
-          <motion.img
-            src={photo || undefined}
-            alt={photo ? imageAlt : ""}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            className="absolute inset-[-14px] h-[calc(100%+28px)] w-[calc(100%+28px)] max-w-none object-cover"
-            style={{ x: photoX, y: photoY }}
-            initial={false}
-            animate={{ scale: open ? 1.14 : 1 }}
-            transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
-          />
-        </motion.div>
+        <img
+          src={photo || undefined}
+          alt={photo ? imageAlt : ""}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={cn(
+            "absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out",
+            open ? "scale-110" : "[@media(hover:hover)]:group-hover:scale-[1.04]",
+          )}
+        />
 
-        {/* Everything over the photo. Off-screen cards skip it entirely: glass
-            blurs and the burger's many layers are what phones struggle with. */}
+        {/* Everything over the photo; the browser skips it for off-screen cards. */}
         <div className="absolute inset-0 [content-visibility:auto]">
           {/* bottom scrim (always) */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/25" />
 
-          {/* pointer glare */}
-          <motion.div
-            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-            style={{ background: glare }}
-          />
-
-          {/* darkening + ember glow when open */}
-          {recipe && (
-            <motion.div
-              className="pointer-events-none absolute inset-0"
-              initial={false}
-              animate={{ opacity: open ? 1 : 0 }}
-              transition={{ duration: open ? 0.45 : 0.5, delay: open ? 0 : 0.3 }}
-              style={{
-                background:
-                  "radial-gradient(60% 55% at 34% 52%, hsl(8 85% 32% / 0.55), transparent 70%), linear-gradient(hsl(20 30% 4% / 0.82), hsl(20 30% 4% / 0.9))",
-              }}
-            />
-          )}
-
-          {/* exploded burger */}
-          {recipe && near && (
-            <motion.div
-              className="pointer-events-none absolute inset-y-[4%] left-[3%]"
-              initial={false}
-              animate={
-                open
-                  ? { opacity: 1, y: 0, scale: 1, visibility: "visible" }
-                  : { opacity: 0, y: 14, scale: 0.94, transitionEnd: HIDDEN }
-              }
-              transition={
-                open
-                  ? { duration: 0.4, ease: EASE_OUT_EXPO }
-                  : // Let the layers fall back together before fading out.
-                    { duration: 0.35, delay: 0.38, ease: "easeIn" }
-              }
-            >
+          {/* the photo steps back, and the burger comes apart */}
+          {recipe && mounted && (
+            <>
+              <div
+                className={cn(
+                  "pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_34%_52%,hsl(8_85%_32%/0.55),transparent_70%),linear-gradient(hsl(20_30%_4%/0.82),hsl(20_30%_4%/0.9))] transition-opacity",
+                  open ? "opacity-100 duration-200" : "opacity-0 delay-[620ms] duration-300",
+                )}
+              />
               <BurgerStack
                 recipe={recipe}
                 open={open}
-                viewHeight={340}
-                maxGap={26}
-                labels="side"
-                parallax={sx}
-                className="h-full"
+                className="pointer-events-none !absolute inset-y-[4%] left-[3%]"
               />
-            </motion.div>
+              <ul className="sr-only">
+                {recipe.layers.map((l) => l.label && <li key={l.kind}>{l.label}</li>)}
+              </ul>
+            </>
           )}
 
           {/* category */}
@@ -261,44 +199,12 @@ const MenuCard = ({
             </motion.span>
           </button>
 
-          {/* interaction hint */}
+          {/* what a tap does */}
           {recipe && (
-            <motion.span
-              className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white"
-              initial={false}
-              animate={
-                open
-                  ? { opacity: 0, y: 8, transitionEnd: HIDDEN }
-                  : { opacity: 1, y: 0, visibility: "visible" }
-              }
-              transition={{ duration: 0.3 }}
-            >
-              <span className="relative flex h-2 w-2">
-                {/* Browsers run endless animations in skipped content on the main thread. */}
-                {onScreen && (
-                  <span className="absolute inset-0 animate-ping-slow rounded-full bg-primary" />
-                )}
-                <span className="relative h-2 w-2 rounded-full bg-primary" />
-              </span>
+            <span className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white">
               <Layers className="h-3.5 w-3.5" />
-              <span>بزن تا باز شه</span>
-            </motion.span>
-          )}
-
-          {/* close hint */}
-          {recipe && (
-            <motion.span
-              className="glass pointer-events-none absolute bottom-3 right-3 rounded-full px-3 py-1.5 font-body text-[11px] text-white/90"
-              initial={false}
-              animate={
-                open
-                  ? { opacity: 1, visibility: "visible" }
-                  : { opacity: 0, transitionEnd: HIDDEN }
-              }
-              transition={{ duration: 0.3, delay: open ? 0.6 : 0 }}
-            >
-              بزن تا جمع شه
-            </motion.span>
+              {open ? "بزن تا جمع شه" : "بزن تا باز شه"}
+            </span>
           )}
 
           {recipe?.withFries && (

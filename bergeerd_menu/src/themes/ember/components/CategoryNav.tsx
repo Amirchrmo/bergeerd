@@ -88,7 +88,7 @@ const CategoryNav = ({ categories }: CategoryNavProps) => {
           transition={{ type: "spring", stiffness: 260, damping: 28 }}
           className="fixed inset-x-0 top-3 z-50 flex justify-center px-3"
         >
-          <div className="glass-dark flex w-full max-w-3xl items-center gap-2 rounded-full p-1.5">
+          <div className="glass-dark glass-blur flex w-full max-w-3xl items-center gap-2 rounded-full p-1.5">
             <button
               onClick={scrollToTop}
               className="shrink-0 rounded-full transition-transform hover:scale-105"

@@ -61,7 +61,10 @@ const MenuSection = ({
         <div className="min-w-0 flex-1 pb-1">
           <div className="overflow-hidden pb-1">
             <motion.h2
-              variants={{ hidden: { y: "105%" }, show: { y: "0%" } }}
+              variants={{
+                hidden: { transform: "translateY(105%)" },
+                show: { transform: "translateY(0%)" },
+              }}
               transition={{ duration: 0.9, ease: EASE_OUT_EXPO, delay: 0.05 }}
               className="font-display text-4xl leading-tight text-white md:text-6xl"
             >
@@ -70,7 +73,10 @@ const MenuSection = ({
           </div>
           <div className="mt-3 flex items-center gap-3">
             <motion.span
-              variants={{ hidden: { scaleX: 0 }, show: { scaleX: 1 } }}
+              variants={{
+                hidden: { transform: "scaleX(0)" },
+                show: { transform: "scaleX(1)" },
+              }}
               transition={{ duration: 1.2, ease: EASE_OUT_EXPO, delay: 0.15 }}
               className="h-px flex-1 origin-right bg-gradient-to-l from-white/80 via-white/30 to-transparent"
             />
@@ -122,11 +128,10 @@ const MenuSection = ({
 function CompactItem({ item, index }: { item: MenuItem; index: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24, scale: 0.96 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, transform: "translateY(24px) scale(0.96)" }}
+      whileInView={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
       viewport={{ once: true, amount: 0.3 }}
       transition={{ duration: 0.7, ease: EASE_OUT_EXPO, delay: (index % 4) * 0.06 }}
-      whileTap={{ scale: 0.97 }}
       className="glass-rim group flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-card p-2.5 transition-colors duration-300 hover:border-gold/40 md:gap-4 md:p-3"
     >
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl md:h-16 md:w-16">

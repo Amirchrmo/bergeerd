@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useInView } from "motion/react";
 import { Heart, Pause, Play, RotateCcw, Sparkles, Trophy, Zap } from "lucide-react";
-import { LAYER_SPECS, LayerDefs } from "@/themes/ember/components/burger/layerArt";
+import { LAYERS, VB_W, type Layer } from "@/themes/ember/components/burger/layers";
 import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
 import { toPersianDigits } from "@/core/format";
 import { cn } from "@/lib/utils";
@@ -116,7 +117,7 @@ const newEngine = (): Engine => ({
 const multiplier = (combo: number) => Math.min(5, 1 + Math.floor(combo / 5));
 
 /** Gap between a layer's line and the one under it, in the stack. */
-const step = (k: LayerKind) => Math.max(LAYER_SPECS[k].t, 8) * PLAYER_S;
+const step = (k: LayerKind) => Math.max(LAYERS[k].t, 8) * PLAYER_S;
 
 /** Line offsets (≤ 0, relative to BASE_Y) of each filling, bottom up. */
 function stackLines(stack: LayerKind[]): number[] {
@@ -169,6 +170,9 @@ const GameSection = () => {
   const itemsRef = useRef<SVGGElement>(null);
   const popsRef = useRef<SVGGElement>(null);
   const playerRef = useRef<SVGGElement>(null);
+
+  // The pictures of the ingredients are fetched when the game comes near.
+  const near = useInView(arenaRef, { margin: "800px 0px", once: true });
 
   useEffect(() => setBest(readBest()), []);
 
@@ -301,13 +305,12 @@ const GameSection = () => {
       const use = document.createElementNS(SVG_NS, "use");
       if (type.t === "good" || type.t === "bun") {
         const kind: LayerKind = type.t === "bun" ? "bunTop" : type.layer;
-        const spec = LAYER_SPECS[kind];
         const s = type.t === "bun" ? ITEM_S * 1.15 : ITEM_S;
-        const h = (spec.top + spec.bottom + 8) * s;
+        const h = (LAYERS[kind].top + LAYERS[kind].bottom) * s;
         use.setAttribute("href", `#${symId(kind)}`);
-        use.setAttribute("x", String(-120 * s));
+        use.setAttribute("x", String((-VB_W / 2) * s));
         use.setAttribute("y", String(-h / 2));
-        use.setAttribute("width", String(240 * s));
+        use.setAttribute("width", String(VB_W * s));
         use.setAttribute("height", String(h));
         if (type.t === "bun") g.setAttribute("filter", `url(#${gid("glow")})`);
       } else {
@@ -406,7 +409,7 @@ const GameSection = () => {
 
       // player
       if (e.keyDir) e.targetX += e.keyDir * 430 * dt;
-      const half = 120 * PLAYER_S;
+      const half = (VB_W / 2) * PLAYER_S;
       e.targetX = Math.min(W - half, Math.max(half, e.targetX));
       e.px += (e.targetX - e.px) * Math.min(1, dt * 16);
       placeAt(playerRef.current, e.px);
@@ -546,23 +549,14 @@ const GameSection = () => {
                 aria-hidden="true"
               >
                 <defs>
-                  <LayerDefs id={gid} />
                   <filter id={gid("glow")} x="-50%" y="-50%" width="200%" height="200%">
                     <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#FFC531" floodOpacity="0.95" />
                   </filter>
-                  {(Object.keys(LAYER_SPECS) as LayerKind[]).map((k) => {
-                    const spec = LAYER_SPECS[k];
-                    return (
-                      <symbol
-                        key={k}
-                        id={symId(k)}
-                        viewBox={`0 ${-spec.top - 4} 240 ${spec.top + spec.bottom + 8}`}
-                        overflow="visible"
-                      >
-                        {spec.render(gid)}
-                      </symbol>
-                    );
-                  })}
+                  {(Object.entries(LAYERS) as [LayerKind, Layer][]).map(([k, l]) => (
+                    <symbol key={k} id={symId(k)} viewBox={`0 0 ${VB_W} ${l.top + l.bottom}`}>
+                      <image href={near ? l.src : undefined} width={VB_W} height={l.top + l.bottom} />
+                    </symbol>
+                  ))}
                   {[...JUNK.map((g, i) => [`junk${i}`, g]), ["life", "❤️"]].map(([id, glyph]) => (
                     <symbol key={id} id={symId(id)} viewBox="-32 -32 64 64" overflow="visible">
                       <circle r="28" fill={id === "life" ? "#ff4d6d" : "#000"} opacity={id === "life" ? 0.25 : 0.35} />
@@ -673,16 +667,15 @@ function StackArt({ layers, withTop = false }: { layers: LayerKind[]; withTop?: 
   return (
     <>
       {all.map(([k, line], i) => {
-        const spec = LAYER_SPECS[k];
-        const h = (spec.top + spec.bottom + 8) * PLAYER_S;
+        const { top, bottom } = LAYERS[k];
         return (
           <use
             key={i}
             href={`#${symId(k)}`}
-            x={-120 * PLAYER_S}
-            y={line - (spec.top + 4) * PLAYER_S}
-            width={240 * PLAYER_S}
-            height={h}
+            x={(-VB_W / 2) * PLAYER_S}
+            y={line - top * PLAYER_S}
+            width={VB_W * PLAYER_S}
+            height={(top + bottom) * PLAYER_S}
           />
         );
       })}

@@ -37,56 +37,40 @@ and holds the offline copy (`fallback.ts`). The site renders that copy at once
 while the API loads and keeps showing it if the API is unreachable, so a
 scanned QR code always opens a menu. Its prices are only as recent as the file.
 
-Burger and sandwich cards show their layers from the start. Only a click or tap
-closes one (and opens it again); scrolling never does. This is part of the
-site, not of the Christmas theme (`MenuCard.tsx`).
+Burger and sandwich cards show their photo. Only a click or tap takes a burger
+apart into its layers, and another one puts it back together; scrolling never
+does either (`MenuCard.tsx`).
 
 There is one menu. The contact details on the site (address, phone, hours,
 map, Instagram) are fields of the only record in `branches`, a collection from
 when the site had several locations.
 
-### Christmas theme, and removing it
+### Christmas theme
 
-A temporary layer on the original colours: snow, string lights, snow caps, the
-mascot in a Santa hat, and no floating ingredients in the hero. It is on while
-`<html>` in `bergeerd_menu/index.html` has `data-season="christmas"`. Its code
-and images are all in `bergeerd_menu/src/seasonal/`, used from five places.
+`main` is the website itself, without Christmas. The branch `christmas` is
+`main` plus one layer: snow and string lights in the hero, snow caps, and the
+mascot in a Santa hat. **Until the season is over, the live site is deployed from
+`christmas`**; a `deploy.sh menu` from `main` takes the theme off.
 
-**To remove it completely** (rehearsed on 2026-12-23: builds, nothing left over,
-same pixels as the original design):
-
-1. `git tag christmas-2026 && git push origin christmas-2026`, to be able to
-   reuse the theme next year.
-2. In `bergeerd_menu/`:
-   - delete `src/seasonal/`
-   - `index.html`: remove ` data-season="christmas"`, the comment above it and
-     the `[data-season="christmas"] .intro-logo` rule
-   - `src/main.tsx`: remove the `christmas.css` import
-   - `src/assets/brand.ts`: export the `web/` images only: `mascot-small.webp`
-     as `LOGO`, `mascot.webp` as `LOGO_LARGE`, `mascot-animated.webp` as
-     `LOGO_ANIMATED` and `mascot-still.webp` as `LOGO_STILL`; remove the hat
-     and `isChristmas`
-   - `src/themes/ember/components/Hero.tsx`: remove the `isChristmas` import and
-     the `!isChristmas &&` in front of `FLOATERS.map`
-3. `npm run typecheck && npm run build`, then
-   `grep -rniE 'christmas|seasonal|data-season|xmas' src index.html dist` must
-   find nothing.
-4. Remove this section, commit, push to `main`, run `deploy/deploy.sh menu`.
-5. Check the live site on a phone and a desktop width: no snow, lights, hills,
-   snow caps or hat; six floating ingredients in the hero (four on phones); all
-   burger cards still open by default.
-
-To only switch it off on the live site, at once:
+Make every other change on `main`, then bring it to the live site:
 
 ```bash
-ssh arisan@109.122.254.194 "sed -i 's/ data-season=\"christmas\">/>/' /opt/bergeerd/web/index.html"
+git switch christmas && git merge main && git push && deploy/deploy.sh menu && git switch main
+```
+
+**When Christmas is over**, put the base site live, look at it on a phone and a
+desktop width, and only then delete the branch:
+
+```bash
+git switch main && git pull && deploy/deploy.sh menu
+git branch -D christmas && git push origin --delete christmas
 ```
 
 **Reference copy of the original.** The site as it was before Christmas is kept
 twice, to compare with: the git tag `pre-christmas-2026` (commit `1106fa2`,
 source and original assets) and `/opt/bergeerd/pre-christmas-2026/` on the
 server (the build that was live; deploys never delete it). Do not put it back
-as it is: its burger cards only open while scrolling, and it is much slower.
+as it is: its burger cards open while scrolling, and it is much slower.
 
 ### Images and speed
 
@@ -96,17 +80,25 @@ Most visitors open the site on a phone, so keep downloads small.
   JavaScript has arrived; `src/lib/intro.ts` lifts it when the page is ready. The
   build moves the stylesheet below it (`vite.config.ts`) so that it does not wait
   for that either.
-- The waving mascot (`LOGO_ANIMATED`) is 255 KB and does not get smaller by
-  encoding it again. The hero shows its first frame (`LOGO_STILL`, 8 KB) until it
-  has arrived. If the animation changes, export its first frame again.
+- The waving mascot (`LOGO_ANIMATED`) is 121 KB: white only, 8 levels of
+  transparency, lossless. The hero shows its first frame (`LOGO_STILL`, 4 KB)
+  until it has arrived. If the animation changes, export its first frame again.
 - The CDN sends the JavaScript before the images. So the intro's logo is built
   into the page and `LOGO_STILL` into the script; keep both under 10 KB.
 - The logos are flat colours: reduced to 8 colours and 8 levels of transparency,
   lossless WebP is a third of the size and looks the same.
 - Menu photos wait for that animation, or for the first scroll
   (`src/lib/photoHold.ts`).
-- Phones get no glass blur and one layer of snow instead of two. The snow made
-  the browser redraw every blur on every frame.
+- When nothing moves, nothing may be drawn. Anything endless belongs in a section
+  that pauses it off the screen (`useIdle`), and stays small: one moving layer
+  the size of the screen keeps a laptop's graphics chip 40% busy.
+- Animate `transform` and `opacity` only, with CSS or with Motion's `transform`
+  string, and never from the scroll position. The browser then moves pictures it
+  already has instead of drawing them again.
+- Only the navigation bar blurs what is behind it (`.glass-blur`), and only on
+  desktops.
+- The burger layers are pictures (`src/assets/web/layers/`), fetched when a card
+  comes near. `scripts/burger-layers.py` made them and says how to make more.
 
 - `src/assets/web/` holds what the site loads: photos as WebP (1200 px, quality
   85), logos as lossless WebP, the font as WOFF2. `src/assets/` keeps the
@@ -116,8 +108,8 @@ Most visitors open the site on a phone, so keep downloads small.
 - Photos uploaded before that are over 1 MB. On the server, nginx serves
   `/opt/bergeerd/web/photos/<file>.webp` in their place when it exists; the
   originals stay in MinIO. Deleting `web/photos/` only makes the site slower.
-- Glass (`backdrop-filter`) and large blurred shadows are expensive on phones:
-  see the comments in `MenuCard.tsx` and `MenuBackdrop.tsx` before changing them.
+- Large blurred shadows are expensive on phones: see the comment in
+  `MenuBackdrop.tsx` before changing them.
 
 ## API
 

@@ -3,8 +3,7 @@ import { LOGO, LOGO_LARGE } from "@/assets/brand";
 /**
  * Brand-red panel behind the menu, with the mascot logo as a large
  * watermark. The watermark layer is sticky, so the logo stays in view for
- * the whole menu while the cards scroll over it. The panel's rounded ends
- * echo the hero, which shrinks into a rounded red card as it scrolls away.
+ * the whole menu while the cards scroll over it.
  */
 const MenuBackdrop = () => (
   <div

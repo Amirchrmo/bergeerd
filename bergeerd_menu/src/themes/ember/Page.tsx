@@ -79,8 +79,8 @@ const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
           <div className="mx-auto max-w-6xl">
             <div className="mb-4 flex flex-col items-center text-center">
               <motion.span
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, transform: "translateY(16px)" }}
+                whileInView={{ opacity: 1, transform: "translateY(0px)" }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
                 className="glass mb-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-body text-xs text-white"
@@ -95,7 +95,10 @@ const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
                 className="overflow-hidden pb-2"
               >
                 <motion.h2
-                  variants={{ hidden: { y: "105%" }, show: { y: "0%" } }}
+                  variants={{
+                    hidden: { transform: "translateY(105%)" },
+                    show: { transform: "translateY(0%)" },
+                  }}
                   transition={{ duration: 1, ease: EASE_OUT_EXPO }}
                   className="font-display text-5xl text-white drop-shadow-[0_6px_20px_rgba(80,0,0,0.35)] md:text-8xl"
                 >
@@ -109,8 +112,8 @@ const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
                 transition={{ duration: 0.8, delay: 0.3 }}
                 className="mt-3 max-w-md font-body text-sm leading-7 text-white/85 md:text-base"
               >
-                لایه‌های هر برگر رو باز کردیم تا ببینی توش چیه؛ برای جمع کردنش و
-                دیدن عکس، روش بزن.
+                روی عکس هر برگر بزن تا لایه‌هاش از هم باز بشن و ببینی توش چیه؛
+                دوباره بزن تا جمع بشه.
               </motion.p>
             </div>
 

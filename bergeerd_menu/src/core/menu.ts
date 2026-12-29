@@ -44,13 +44,20 @@ function mapContact(c: ApiContact): Contact {
   };
 }
 
+/**
+ * Asks for the small copy of an uploaded photo (web/photos/ on the server; the
+ * photo itself if there is none). The address differs from the photo's own
+ * because the CDN keeps what it once sent for an address for a year.
+ */
+const smallPhoto = (url: string) => (url?.includes("/bergeerd-minio/") ? `${url}?small` : url);
+
 function mapItem(it: ApiMenuItem): MenuItem {
   return {
     id: it.id,
     name: it.name,
     description: it.description,
     price: it.price,
-    image: it.image_url,
+    image: smallPhoto(it.image_url),
     imageAlt: it.image_alt,
     order: it.order,
   };

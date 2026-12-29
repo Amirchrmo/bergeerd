@@ -1,21 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
+import { motion, useSpring } from "motion/react";
 import { ArrowDown, Gamepad2, Instagram } from "lucide-react";
 import { LOGO_ANIMATED, LOGO_STILL, WORDMARK } from "@/assets/brand";
 import { mascotAnimation } from "@/lib/intro";
 import { releasePhotos } from "@/lib/photoHold";
-import { LAYER_SPECS, LayerDefs } from "@/themes/ember/components/burger/layerArt";
+import { LAYERS } from "@/themes/ember/components/burger/layers";
+import { useIdle } from "@/themes/ember/hooks/useIdle";
 import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
 import { scrollToId } from "@/themes/ember/lib/smoothScroll";
-import { useMapped } from "@/themes/ember/lib/useMapped";
 import { cn } from "@/lib/utils";
 import { instagramUrl } from "@/core/format";
 
@@ -28,79 +20,42 @@ interface HeroProps {
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 
-/** Ingredients floating around the logo (position, size, depth, tilt). */
+/** Ingredients floating around the logo (position, size, tilt). */
 const FLOATERS: {
   kind: LayerKind;
   className: string;
-  depth: number;
   rotate: number;
   delay: number;
   desktopOnly?: boolean;
 }[] = [
-  { kind: "lettuce", className: "left-[4%] top-[14%] w-28 md:left-[9%] md:top-[18%] md:w-44", depth: 34, rotate: -16, delay: 0 },
-  { kind: "tomato", className: "left-[6%] bottom-[18%] w-24 md:left-[14%] md:bottom-[16%] md:w-36", depth: 52, rotate: 12, delay: 1.1 },
-  { kind: "cheddar", className: "right-[4%] top-[12%] w-28 md:right-[10%] md:top-[20%] md:w-40", depth: 26, rotate: 14, delay: 0.5 },
-  { kind: "pickles", className: "right-[6%] bottom-[20%] w-24 md:right-[13%] md:bottom-[18%] md:w-36", depth: 44, rotate: -10, delay: 1.6 },
-  { kind: "bacon", className: "left-[2%] top-[46%] w-36", depth: 60, rotate: 18, delay: 0.8, desktopOnly: true },
-  { kind: "jalapeno", className: "right-[3%] top-[48%] w-32", depth: 38, rotate: -20, delay: 2, desktopOnly: true },
+  { kind: "lettuce", className: "left-[4%] top-[14%] w-28 md:left-[9%] md:top-[18%] md:w-44", rotate: -16, delay: 0 },
+  { kind: "tomato", className: "left-[6%] bottom-[18%] w-24 md:left-[14%] md:bottom-[16%] md:w-36", rotate: 12, delay: -4.1 },
+  { kind: "cheddar", className: "right-[4%] top-[12%] w-28 md:right-[10%] md:top-[20%] md:w-40", rotate: 14, delay: -2.5 },
+  { kind: "pickles", className: "right-[6%] bottom-[20%] w-24 md:right-[13%] md:bottom-[18%] md:w-36", rotate: -10, delay: -5.6 },
+  { kind: "bacon", className: "left-[2%] top-[46%] w-36", rotate: 18, delay: -1.8, desktopOnly: true },
+  { kind: "jalapeno", className: "right-[3%] top-[48%] w-32", rotate: -20, delay: -3, desktopOnly: true },
 ];
 
 /**
- * Full-screen brand-red hero: mascot, wordmark, tagline and the two CTAs.
- * Ingredients float around with pointer parallax; on scroll the red panel
- * shrinks into a rounded card while the content drifts away.
+ * Full-screen brand-red hero: mascot, wordmark, tagline and the two CTAs, with
+ * ingredients floating around them. Nothing here follows the scroll position:
+ * that made the browser draw the whole screen again for every step.
  */
 const Hero = ({ ready, instagram }: HeroProps) => {
   const ref = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
   const mascot = useMascot();
-
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const panelScale = useTransform(scrollYProgress, [0, 1], [1, 0.88]);
-  const radius = useTransform(scrollYProgress, [0, 0.35], [0, 56]);
-  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const contentOpacity = useMapped(scrollYProgress, [0, 0.6], [1, 0]);
-
-  // Pointer parallax (mouse only).
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const sx = useSpring(px, { stiffness: 60, damping: 18 });
-  const sy = useSpring(py, { stiffness: 60, damping: 18 });
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || reduced) return;
-    px.set(e.clientX / window.innerWidth - 0.5);
-    py.set(e.clientY / window.innerHeight - 0.5);
-  };
-  const logoX = useTransform(sx, (v) => v * -14);
-  const logoY = useTransform(sy, (v) => v * -10);
-  const dotsX = useTransform(sx, (v) => v * 20);
-  const dotsY = useTransform(sy, (v) => v * 20);
+  useIdle(ref);
 
   const show = ready ? "show" : "hidden";
 
   return (
     <header
       ref={ref}
-      onPointerMove={onPointerMove}
       className="relative h-[100svh] min-h-[620px] bg-background"
     >
-      <motion.div
-        style={{
-          scale: panelScale,
-          borderBottomLeftRadius: radius,
-          borderBottomRightRadius: radius,
-        }}
-        className="absolute inset-0 origin-top overflow-hidden bg-brand text-white"
-      >
+      <div className="absolute inset-0 overflow-hidden bg-brand text-white">
         {/* halftone texture (the logo's hand-printed dots) */}
-        <motion.div
-          aria-hidden="true"
-          style={{ x: dotsX, y: dotsY }}
-          className="halftone pointer-events-none absolute -inset-10 opacity-60"
-        />
+        <div aria-hidden="true" className="halftone pointer-events-none absolute -inset-10 opacity-60" />
 
         {/* top bar */}
         <motion.nav
@@ -140,28 +95,23 @@ const Hero = ({ ready, instagram }: HeroProps) => {
 
         {/* floating ingredients */}
         {FLOATERS.map((f, i) => (
-          <Floater key={f.kind} {...f} index={i} sx={sx} sy={sy} ready={ready} />
+          <Floater key={f.kind} {...f} index={i} ready={ready} />
         ))}
 
         {/* content */}
-        <motion.div
-          style={{ y: contentY, opacity: contentOpacity }}
-          className="relative z-[1] flex h-full flex-col items-center justify-center px-4 pt-10 text-center"
-        >
-          <motion.div style={{ x: logoX, y: logoY }}>
-            <motion.img
-              src={mascot}
-              alt="لوگوی برگرد"
-              initial={{ scale: 0.4, opacity: 0, rotate: -12 }}
-              animate={show}
-              variants={{
-                show: { scale: 1, opacity: 1, rotate: 0 },
-                hidden: { scale: 0.4, opacity: 0, rotate: -12 },
-              }}
-              transition={{ type: "spring", stiffness: 160, damping: 13, delay: 0.05 }}
-              className="h-44 w-44 object-contain sm:h-52 sm:w-52 md:h-60 md:w-60"
-            />
-          </motion.div>
+        <div className="relative z-[1] flex h-full flex-col items-center justify-center px-4 pt-10 text-center">
+          <motion.img
+            src={mascot}
+            alt="لوگوی برگرد"
+            initial={{ scale: 0.4, opacity: 0, rotate: -12 }}
+            animate={show}
+            variants={{
+              show: { scale: 1, opacity: 1, rotate: 0 },
+              hidden: { scale: 0.4, opacity: 0, rotate: -12 },
+            }}
+            transition={{ type: "spring", stiffness: 160, damping: 13, delay: 0.05 }}
+            className="h-44 w-44 object-contain sm:h-52 sm:w-52 md:h-60 md:w-60"
+          />
 
           <div className="overflow-hidden">
             <motion.img
@@ -211,7 +161,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
               بازی
             </button>
           </motion.div>
-        </motion.div>
+        </div>
 
         {/* scroll cue */}
         <motion.button
@@ -237,7 +187,7 @@ const Hero = ({ ready, instagram }: HeroProps) => {
         >
           BERGEERD
         </div>
-      </motion.div>
+      </div>
     </header>
   );
 };
@@ -268,53 +218,32 @@ function useMascot(): string {
   return src;
 }
 
-/** A single illustrated ingredient drifting with the pointer. */
+/** One ingredient, bobbing gently. It pops up once its picture is here. */
 function Floater({
   kind,
   className,
-  depth,
   rotate,
   delay,
   desktopOnly,
   index,
-  sx,
-  sy,
   ready,
-}: (typeof FLOATERS)[number] & {
-  index: number;
-  sx: MotionValue<number>;
-  sy: MotionValue<number>;
-  ready: boolean;
-}) {
-  const x = useTransform(sx, (v) => v * depth);
-  const y = useTransform(sy, (v) => v * depth);
-  const spec = LAYER_SPECS[kind];
-  const id = (n: string) => `hero-${kind}-${n}`;
+}: (typeof FLOATERS)[number] & { index: number; ready: boolean }) {
+  const [loaded, setLoaded] = useState(false);
   return (
     <motion.div
       aria-hidden="true"
-      style={{ x, y }}
-      className={cn(
-        "pointer-events-none absolute z-0",
-        desktopOnly && "hidden lg:block",
-        className,
-      )}
+      className={cn("pointer-events-none absolute z-0", desktopOnly && "hidden lg:block", className)}
+      initial={{ scale: 0, opacity: 0, rotate: rotate - 40 }}
+      animate={ready && loaded ? { scale: 1, opacity: 1, rotate } : undefined}
+      transition={{ type: "spring", stiffness: 120, damping: 12, delay: 0.35 + index * 0.08 }}
     >
-      <motion.div
-        initial={{ scale: 0, opacity: 0, rotate: rotate - 40 }}
-        animate={ready ? { scale: 1, opacity: 1, rotate } : undefined}
-        transition={{ type: "spring", stiffness: 120, damping: 12, delay: 0.35 + index * 0.08 }}
-      >
-        <div
-          className="animate-float-soft drop-shadow-[0_24px_24px_rgba(60,0,0,0.45)]"
-          style={{ animationDelay: `${delay}s`, animationDuration: `${6 + index}s` }}
-        >
-          <svg viewBox={`0 ${-spec.top - 4} 240 ${spec.top + spec.bottom + 8}`} className="w-full overflow-visible">
-            <LayerDefs id={id} />
-            {spec.render(id)}
-          </svg>
-        </div>
-      </motion.div>
+      <img
+        src={LAYERS[kind].src}
+        alt=""
+        onLoad={() => setLoaded(true)}
+        className="animate-float-soft w-full"
+        style={{ animationDelay: `${delay}s`, animationDuration: `${7 + index}s` }}
+      />
     </motion.div>
   );
 }
