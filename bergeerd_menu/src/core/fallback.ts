@@ -17,8 +17,18 @@ import chiken from "@/assets/web/real-chiken.webp";
 
 import friesImage from "@/assets/web/sibzamini.webp";
 import topImage from "@/assets/web/top.webp";
-import cola from "@/assets/web/cola.webp";
-import fanta from "@/assets/web/fanta.webp";
+import beefPatty from "@/assets/web/toppings/beef-patty.webp";
+import caramelizedOnion from "@/assets/web/toppings/caramelized-onion.webp";
+import mushrooms from "@/assets/web/toppings/mushrooms.webp";
+import smokedCheese from "@/assets/web/toppings/smoked-cheese.webp";
+import cheddar from "@/assets/web/toppings/cheddar.webp";
+import cola from "@/assets/web/drinks/cola.webp";
+import zero from "@/assets/web/drinks/zero.webp";
+import fanta from "@/assets/web/drinks/fanta.webp";
+import garlicSauce from "@/assets/web/sauces/garlic.webp";
+import jalapenoSauce from "@/assets/web/sauces/jalapeno.webp";
+import smokySauce from "@/assets/web/sauces/smoky.webp";
+import mangoChiliSauce from "@/assets/web/sauces/mango-chili.webp";
 
 const burgers: MenuItem[] = [
   {
@@ -123,7 +133,7 @@ const toppings: MenuItem[] = [
     name: "گوشت ۶۵ گرمی اضافه",
     description: "",
     price: "۱۴۰",
-    image: topImage,
+    image: beefPatty,
     imageAlt: "تاپینگ اضافه",
   },
   {
@@ -139,7 +149,7 @@ const toppings: MenuItem[] = [
     name: "پیاز کاراملی",
     description: "",
     price: "۶۰",
-    image: topImage,
+    image: caramelizedOnion,
     imageAlt: "تاپینگ اضافه",
   },
   {
@@ -147,7 +157,7 @@ const toppings: MenuItem[] = [
     name: "قارچ",
     description: "",
     price: "۶۰",
-    image: topImage,
+    image: mushrooms,
     imageAlt: "تاپینگ اضافه",
   },
   {
@@ -163,7 +173,7 @@ const toppings: MenuItem[] = [
     name: "پنیر دودی",
     description: "",
     price: "۵۵",
-    image: topImage,
+    image: smokedCheese,
     imageAlt: "تاپینگ اضافه",
   },
   {
@@ -171,7 +181,7 @@ const toppings: MenuItem[] = [
     name: "پنیر چدار",
     description: "",
     price: "۵۵",
-    image: topImage,
+    image: cheddar,
     imageAlt: "تاپینگ اضافه",
   },
   {
@@ -179,7 +189,7 @@ const toppings: MenuItem[] = [
     name: "سس سیر",
     description: "",
     price: "۵۰",
-    image: topImage,
+    image: garlicSauce,
     imageAlt: "سس سیر",
   },
   {
@@ -187,7 +197,7 @@ const toppings: MenuItem[] = [
     name: "سس هالوپینو",
     description: "",
     price: "۵۰",
-    image: topImage,
+    image: jalapenoSauce,
     imageAlt: "سس هالوپینو",
   },
   {
@@ -195,7 +205,7 @@ const toppings: MenuItem[] = [
     name: "سس دودی",
     description: "",
     price: "۷۰",
-    image: topImage,
+    image: smokySauce,
     imageAlt: "سس دودی",
   },
   {
@@ -203,7 +213,7 @@ const toppings: MenuItem[] = [
     name: "سس چیلی انبه",
     description: "",
     price: "۶۰",
-    image: topImage,
+    image: mangoChiliSauce,
     imageAlt: "سس چیلی انبه",
   },
   
@@ -223,7 +233,7 @@ const drinks: MenuItem[] = [
     name: "زیرو",
     description: "کولا زیرو بدون قند با یخ.",
     price: "۸۵",
-    image: cola,
+    image: zero,
     imageAlt: "کولا زیرو بدون قند",
   },
   {

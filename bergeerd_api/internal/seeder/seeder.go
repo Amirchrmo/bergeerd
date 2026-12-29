@@ -72,22 +72,22 @@ func defaultSeed() []seedItem {
 		{models.MenuItem{Name: "سیب زمینی", Description: "سیب‌زمینی طلایی و ترد با ادویه برگرد.", Price: "۲۶۰", ImageAlt: "سیب‌زمینی طلایی ترد", Category: "fries", Order: 1, IsActive: true}, "sibzamini.jpg"},
 
 		// ---- Toppings ----
-		{models.MenuItem{Name: "گوشت ۶۵ گرمی اضافه", Description: "", Price: "۱۴۰", ImageAlt: "تاپینگ اضافه", Category: "toppings", Order: 1, IsActive: true}, "top.png"},
+		{models.MenuItem{Name: "گوشت ۶۵ گرمی اضافه", Description: "", Price: "۱۴۰", ImageAlt: "تاپینگ اضافه", Category: "toppings", Order: 1, IsActive: true}, "web/toppings/beef-patty.webp"},
 		{models.MenuItem{Name: "بیکن", Description: "", Price: "۱۲۰", ImageAlt: "بیکن", Category: "toppings", Order: 2, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "پیاز کاراملی", Description: "", Price: "۶۰", ImageAlt: "پیاز کاراملی", Category: "toppings", Order: 3, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "قارچ", Description: "", Price: "۶۰", ImageAlt: "قارچ", Category: "toppings", Order: 4, IsActive: true}, "top.png"},
+		{models.MenuItem{Name: "پیاز کاراملی", Description: "", Price: "۶۰", ImageAlt: "پیاز کاراملی", Category: "toppings", Order: 3, IsActive: true}, "web/toppings/caramelized-onion.webp"},
+		{models.MenuItem{Name: "قارچ", Description: "", Price: "۶۰", ImageAlt: "قارچ", Category: "toppings", Order: 4, IsActive: true}, "web/toppings/mushrooms.webp"},
 		{models.MenuItem{Name: "هالوپینو", Description: "", Price: "۵۰", ImageAlt: "هالوپینو", Category: "toppings", Order: 5, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "پنیر دودی", Description: "", Price: "۵۵", ImageAlt: "پنیر دودی", Category: "toppings", Order: 6, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "پنیر چدار", Description: "", Price: "۵۵", ImageAlt: "پنیر چدار", Category: "toppings", Order: 7, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "سس سیر", Description: "", Price: "۵۰", ImageAlt: "سس سیر", Category: "toppings", Order: 8, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "سس هالوپینو", Description: "", Price: "۵۰", ImageAlt: "سس هالوپینو", Category: "toppings", Order: 9, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "سس دودی", Description: "", Price: "۷۰", ImageAlt: "سس دودی", Category: "toppings", Order: 10, IsActive: true}, "top.png"},
-		{models.MenuItem{Name: "سس چیلی انبه", Description: "", Price: "۶۰", ImageAlt: "سس چیلی انبه", Category: "toppings", Order: 11, IsActive: true}, "top.png"},
+		{models.MenuItem{Name: "پنیر دودی", Description: "", Price: "۵۵", ImageAlt: "پنیر دودی", Category: "toppings", Order: 6, IsActive: true}, "web/toppings/smoked-cheese.webp"},
+		{models.MenuItem{Name: "پنیر چدار", Description: "", Price: "۵۵", ImageAlt: "پنیر چدار", Category: "toppings", Order: 7, IsActive: true}, "web/toppings/cheddar.webp"},
+		{models.MenuItem{Name: "سس سیر", Description: "", Price: "۵۰", ImageAlt: "سس سیر", Category: "toppings", Order: 8, IsActive: true}, "web/sauces/garlic.webp"},
+		{models.MenuItem{Name: "سس هالوپینو", Description: "", Price: "۵۰", ImageAlt: "سس هالوپینو", Category: "toppings", Order: 9, IsActive: true}, "web/sauces/jalapeno.webp"},
+		{models.MenuItem{Name: "سس دودی", Description: "", Price: "۷۰", ImageAlt: "سس دودی", Category: "toppings", Order: 10, IsActive: true}, "web/sauces/smoky.webp"},
+		{models.MenuItem{Name: "سس چیلی انبه", Description: "", Price: "۶۰", ImageAlt: "سس چیلی انبه", Category: "toppings", Order: 11, IsActive: true}, "web/sauces/mango-chili.webp"},
 
 		// ---- Drinks ----
-		{models.MenuItem{Name: "کولا", Description: "کولا با یخ.", Price: "۸۵", ImageAlt: "کولا خنک‌کننده با یخ", Category: "drinks", Order: 1, IsActive: true}, "cola.jpg"},
-		{models.MenuItem{Name: "زیرو", Description: "کولا زیرو بدون قند با یخ.", Price: "۸۵", ImageAlt: "کولا زیرو بدون قند", Category: "drinks", Order: 2, IsActive: true}, "cola.jpg"},
-		{models.MenuItem{Name: "فانتا", Description: "نوشابه پرتغالی به همراه یخ", Price: "۸۵", ImageAlt: "نوشابه پرتغالی تازه و خنک", Category: "drinks", Order: 3, IsActive: true}, "fanta.png"},
+		{models.MenuItem{Name: "کولا", Description: "کولا با یخ.", Price: "۸۵", ImageAlt: "کولا خنک‌کننده با یخ", Category: "drinks", Order: 1, IsActive: true}, "web/drinks/cola.webp"},
+		{models.MenuItem{Name: "زیرو", Description: "کولا زیرو بدون قند با یخ.", Price: "۸۵", ImageAlt: "کولا زیرو بدون قند", Category: "drinks", Order: 2, IsActive: true}, "web/drinks/zero.webp"},
+		{models.MenuItem{Name: "فانتا", Description: "نوشابه پرتغالی به همراه یخ", Price: "۸۵", ImageAlt: "نوشابه پرتغالی تازه و خنک", Category: "drinks", Order: 3, IsActive: true}, "web/drinks/fanta.webp"},
 	}
 }
 

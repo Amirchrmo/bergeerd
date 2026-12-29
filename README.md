@@ -102,7 +102,8 @@ Most visitors open the site on a phone, so keep downloads small.
   made them and says how to make more.
 - `src/assets/web/` holds what the site loads: photos as WebP (1200 px, quality
   85), logos as lossless WebP, the font as WOFF2. `src/assets/` keeps the
-  originals, which also seed an empty database.
+  originals. Both seed an empty database: `web/{toppings,drinks,sauces}/`, and
+  the originals for everything else.
 - The admin panel resizes a photo in the browser before uploading it
   (`bergeerd_admin/src/lib/shrinkPhoto.ts`).
 - Photos uploaded before that are over 1 MB. On the server, nginx serves
