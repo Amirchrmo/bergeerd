@@ -59,7 +59,12 @@ async function request<T>(
     }
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  } catch {
+    throw new HttpError(0, null, "اتصال به سرور برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.");
+  }
 
   // 204 or empty body -> return null cast.
   if (res.status === 204) {
@@ -124,6 +129,11 @@ export function deleteMenuItem(id: string): Promise<void> {
   return request<void>(`/admin/menu/${id}`, { method: "DELETE" });
 }
 
+/** Puts the items of a category in this order; returns the whole menu. */
+export function reorderMenuItems(category: string, ids: string[]): Promise<MenuItem[]> {
+  return request<MenuItem[]>("/admin/menu/order", json("PUT", { category, ids }));
+}
+
 // ----- Categories -----
 export function listCategories(): Promise<Category[]> {
   return request<Category[]>("/admin/categories");
@@ -139,6 +149,11 @@ export function updateCategory(id: string, input: CategoryInput): Promise<Catego
 
 export function deleteCategory(id: string): Promise<void> {
   return request<void>(`/admin/categories/${id}`, { method: "DELETE" });
+}
+
+/** Puts the categories in this order and returns them. */
+export function reorderCategories(ids: string[]): Promise<Category[]> {
+  return request<Category[]>("/admin/categories/order", json("PUT", { ids }));
 }
 
 // ----- Image upload -----

@@ -1,250 +1,214 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Category, CategoryInput } from "../types";
-import { createCategory, deleteCategory, updateCategory } from "../api";
-import { useCategories } from "../hooks/useCategories";
+import { useMenu } from "../menu";
 import { useSubmit } from "../hooks/useSubmit";
-import {
-  ActiveBadge,
-  ConfirmDialog,
-  EmptyState,
-  Field,
-  FormActions,
-  Modal,
-  Notice,
-  OrderBadge,
-  PageHeader,
-  PrimaryButton,
-  RowButton,
-  TableCard,
-  inputCls,
-} from "../components/ui";
+import { toPersianDigits } from "../lib/text";
+import { useToast } from "../components/toast";
+import { SortableList, SortableRow } from "../components/Sortable";
+import { Button, Card, ConfirmSheet, EmptyState, Field, IconButton, Notice, Sheet, Switch, inputCls } from "../components/ui";
 
-/** The categories of the menu. */
+/** The sections of the menu, in the order of the website. */
 export default function Categories() {
-  const { categories, error: loadError, reload } = useCategories();
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [editing, setEditing] = useState<Category | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
+  const { categories, itemsOf, loading, error, updateCategory, deleteCategory, reorderCategories } = useMenu();
+  const toast = useToast();
+  /** null: closed; "new": a new category. */
+  const [editing, setEditing] = useState<Category | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Category | null>(null);
+  const [busy, setBusy] = useState("");
 
-  // Same order as the website's sections.
-  const sorted = useMemo(
-    () => [...categories].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, "fa")),
-    [categories],
-  );
-  const nextOrder = categories.length === 0 ? 1 : Math.max(...categories.map((c) => c.order)) + 1;
-
-  async function handleSubmit(input: CategoryInput) {
-    if (editing) {
-      await updateCategory(editing.id, input);
-      setSuccess(`دستهٔ «${input.title || editing.title}» با موفقیت ویرایش شد.`);
-    } else {
-      await createCategory(input);
-      setSuccess(`دستهٔ «${input.title}» با موفقیت ساخته شد.`);
-    }
-    setShowForm(false);
-    setEditing(null);
-    await reload();
-  }
-
-  async function handleDelete() {
-    if (!deleteTarget) return;
+  async function setActive(cat: Category, is_active: boolean) {
+    setBusy(cat.id);
     try {
-      await deleteCategory(deleteTarget.id);
-      setSuccess(`دستهٔ «${deleteTarget.title}» حذف شد.`);
-      await reload();
+      await updateCategory(cat.id, { is_active });
+      toast(is_active ? `«${cat.title}» در سایت نمایش داده می‌شود` : `«${cat.title}» از سایت پنهان شد`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "خطا در حذف");
+      toast(err instanceof Error ? err.message : "ذخیره نشد", "error");
     } finally {
-      setDeleteTarget(null);
+      setBusy("");
     }
   }
 
-  useEffect(() => {
-    if (!success) return;
-    const t = setTimeout(() => setSuccess(""), 4000);
-    return () => clearTimeout(t);
-  }, [success]);
+  const remove = useSubmit(async (cat: Category) => {
+    await deleteCategory(cat.id);
+    toast(`«${cat.title}» حذف شد`);
+    setDeleting(null);
+  });
 
   return (
-    <div>
-      <PageHeader
-        title="دسته‌بندی‌ها"
-        subtitle="ترتیب نمایش در سایت مطابق ستون «ترتیب» است (عدد کوچک‌تر = بالاتر)."
-        action={
-          <PrimaryButton
-            onClick={() => {
-              setEditing(null);
-              setShowForm(true);
-            }}
-          >
-            + افزودن دسته
-          </PrimaryButton>
-        }
-      />
-
-      {(error || loadError) && <Notice kind="error">{error || loadError}</Notice>}
-      {success && <Notice kind="success">{success}</Notice>}
-
-      {sorted.length === 0 ? (
-        <EmptyState>دسته‌ای وجود ندارد. روی «افزودن دسته» بزنید.</EmptyState>
+    <main className="mx-auto max-w-3xl px-4 pb-32 pt-5 lg:px-8 lg:pb-16 lg:pt-10">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <h1 className="font-display text-3xl leading-tight lg:text-4xl">دسته‌ها</h1>
+        <Button onClick={() => setEditing("new")}>
+          <Plus className="h-5 w-5" />
+          دستهٔ جدید
+        </Button>
+      </div>
+      {error && <Notice>{error}</Notice>}
+      {categories.length === 0 ? (
+        !loading && !error && <EmptyState>هنوز دسته‌ای وجود ندارد. روی «دستهٔ جدید» بزنید.</EmptyState>
       ) : (
-        <TableCard head={["عنوان", "شناسه (slug)", "ترتیب", "وضعیت", "عملیات"]}>
-          {sorted.map((cat) => (
-            <tr key={cat.id} className="hover:bg-brand/[0.03] transition-colors">
-              <td className="px-4 py-3 font-medium text-charcoal">{cat.title}</td>
-              <td className="px-4 py-3 text-warm-gray/70 ltr-text font-mono text-xs">{cat.slug}</td>
-              <td className="px-4 py-3">
-                <OrderBadge value={cat.order} />
-              </td>
-              <td className="px-4 py-3">
-                <ActiveBadge active={cat.is_active} />
-              </td>
-              <td className="px-4 py-3">
-                <div className="flex gap-2">
-                  <RowButton
-                    onClick={() => {
-                      setEditing(cat);
-                      setShowForm(true);
-                    }}
-                  >
-                    ویرایش
-                  </RowButton>
-                  <RowButton danger onClick={() => setDeleteTarget(cat)}>
-                    حذف
-                  </RowButton>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </TableCard>
+        <>
+          <p className="mb-3 flex items-center gap-1.5 text-xs leading-6 text-muted">
+            <GripVertical className="h-4 w-4 shrink-0" />
+            این دستگیره را بکشید تا ترتیب بخش‌ها در سایت عوض شود.
+          </p>
+          <Card>
+            <SortableList ids={categories.map((c) => c.id)} onReorder={reorderCategories}>
+              <ul className="divide-y divide-line">
+                {categories.map((cat, i) => (
+                  <SortableRow key={cat.id} id={cat.id} label={cat.title}>
+                    {(handle) => (
+                      <div className="flex items-center gap-1 px-1.5 py-2.5 sm:gap-2 sm:px-3">
+                        {handle}
+                        <span className="w-5 shrink-0 text-center text-xs font-bold text-muted">
+                          {toPersianDigits(i + 1)}
+                        </span>
+                        <Link
+                          to={`/?cat=${cat.slug}`}
+                          className={`min-w-0 flex-1 rounded-xl px-2 py-1 hover:text-brand ${cat.is_active ? "" : "text-muted"}`}
+                        >
+                          <span className="block truncate text-[15px] font-bold leading-6">{cat.title}</span>
+                          <span className="block text-xs text-muted">
+                            {toPersianDigits(itemsOf(cat.slug).length)} آیتم{!cat.is_active && "، پنهان"}
+                          </span>
+                        </Link>
+                        <Switch
+                          checked={cat.is_active}
+                          disabled={busy === cat.id}
+                          onChange={(v) => setActive(cat, v)}
+                          label={`نمایش ${cat.title} در سایت`}
+                        />
+                        <IconButton label={`ویرایش ${cat.title}`} onClick={() => setEditing(cat)}>
+                          <Pencil className="h-[18px] w-[18px]" />
+                        </IconButton>
+                      </div>
+                    )}
+                  </SortableRow>
+                ))}
+              </ul>
+            </SortableList>
+          </Card>
+        </>
       )}
 
-      {showForm && (
-        <CategoryForm
-          category={editing}
-          defaultOrder={editing ? undefined : nextOrder}
-          onSubmit={handleSubmit}
-          onCancel={() => {
-            setShowForm(false);
+      {editing && (
+        <CategorySheet
+          category={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onDelete={(cat) => {
             setEditing(null);
+            setDeleting(cat);
           }}
         />
       )}
-
-      {deleteTarget && (
-        <ConfirmDialog
+      {deleting && (
+        <ConfirmSheet
           title="حذف دسته"
-          message={`آیا از حذف دسته «${deleteTarget.title}» مطمئن هستید؟ آیتم‌های منو با این دسته حذف نمی‌شوند اما دیگر در سایت نمایش داده نمی‌شوند.`}
+          message={
+            remove.error ||
+            (itemsOf(deleting.slug).length > 0
+              ? `«${deleting.title}» حذف شود؟ ${toPersianDigits(itemsOf(deleting.slug).length)} آیتم آن حذف نمی‌شوند، ولی تا وقتی دستهٔ دیگری برایشان انتخاب نکنید در سایت دیده نمی‌شوند.`
+              : `«${deleting.title}» حذف شود؟`)
+          }
           confirmLabel="حذف"
-          onConfirm={handleDelete}
-          onCancel={() => setDeleteTarget(null)}
+          busy={remove.saving}
+          onConfirm={() => remove.submit(deleting)}
+          onCancel={() => setDeleting(null)}
         />
       )}
-    </div>
+    </main>
   );
 }
 
-function CategoryForm({
+function CategorySheet({
   category,
-  defaultOrder,
-  onSubmit,
-  onCancel,
+  onClose,
+  onDelete,
 }: {
   category: Category | null;
-  defaultOrder?: number;
-  onSubmit: (input: CategoryInput) => Promise<void>;
-  onCancel: () => void;
+  onClose: () => void;
+  onDelete: (category: Category) => void;
 }) {
-  const [form, setForm] = useState<CategoryInput>(
-    category
-      ? { slug: category.slug, title: category.title, order: category.order, is_active: category.is_active }
-      : { slug: "", title: "", order: defaultOrder ?? 1, is_active: true },
-  );
-  const { saving, fieldErrors, error, submit } = useSubmit(onSubmit);
+  const { categories, createCategory, updateCategory } = useMenu();
+  const toast = useToast();
+  const [title, setTitle] = useState(category?.title ?? "");
+  const [slug, setSlug] = useState(category?.slug ?? "");
+  const { saving, fieldErrors, setFieldErrors, error, submit } = useSubmit(async (input: CategoryInput) => {
+    if (category) await updateCategory(category.id, input);
+    else await createCategory(input);
+    toast(category ? `«${input.title}» ذخیره شد` : `«${input.title}» ساخته شد`);
+    onClose();
+  });
 
-  function set<K extends keyof CategoryInput>(key: K, value: CategoryInput[K]) {
-    setForm((f) => ({ ...f, [key]: value }));
+  function save(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return setFieldErrors({ title: "عنوان دسته را بنویسید." });
+    submit({ title: title.trim(), slug: slug.trim() || freeSlug(categories) });
   }
 
-  const isEdit = !!category;
-
   return (
-    <Modal title={isEdit ? "ویرایش دسته" : "افزودن دسته جدید"} onClose={onCancel}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(form);
-        }}
-        className="px-6 py-5 space-y-4"
-      >
-        <Field label="عنوان" error={fieldErrors.title} required>
+    <Sheet
+      title={category ? "ویرایش دسته" : "دستهٔ جدید"}
+      onClose={onClose}
+      footer={
+        <>
+          <Button type="submit" form="category" busy={saving} className="flex-1">
+            {category ? "ذخیره" : "ساختن دسته"}
+          </Button>
+          {category && (
+            <Button variant="danger" onClick={() => onDelete(category)}>
+              <Trash2 className="h-4 w-4" />
+              حذف
+            </Button>
+          )}
+        </>
+      }
+    >
+      <form id="category" onSubmit={save} noValidate className="space-y-4">
+        {error && <Notice>{error}</Notice>}
+        <Field label="عنوان" error={fieldErrors.title} required hint="تیتر این بخش در سایت">
           <input
-            type="text"
-            value={form.title || ""}
-            onChange={(e) => set("title", e.target.value)}
-            required
+            autoFocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={120}
+            placeholder="مثلاً پیش‌غذاها"
             className={inputCls(fieldErrors.title)}
-            placeholder="برگرها"
           />
         </Field>
-
         <Field
-          label="شناسه (slug)"
+          label="شناسهٔ انگلیسی"
           error={fieldErrors.slug}
-          required
-          hint="حروف کوچک انگلیسی، اعداد و خط تیره. مثال: burgers"
+          hint={category ? undefined : "لازم نیست پر کنید؛ خودکار ساخته می‌شود."}
         >
           <input
-            type="text"
-            value={form.slug || ""}
-            onChange={(e) => set("slug", e.target.value)}
-            required
-            maxLength={60}
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
-            title="حروف کوچک انگلیسی، عدد و خط تیره"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value.toLowerCase())}
             dir="ltr"
+            autoCapitalize="none"
+            autoCorrect="off"
+            maxLength={60}
+            placeholder="starters"
             className={inputCls(fieldErrors.slug)}
-            placeholder="burgers"
           />
         </Field>
-
-        {isEdit && category && (form.slug || "") !== category.slug && (
-          <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-            توجه: با تغییر شناسه (slug)، آیتم‌های منویی که از شناسهٔ قدیمی («{category.slug}») استفاده
-            می‌کنند دیگر در این دسته نمایش داده نمی‌شوند. بهتر است فقط عنوان یا ترتیب را تغییر دهید، مگر
-            اینکه قصد دارید آیتم‌ها را هم به‌صورت دستی به‌روزرسانی کنید.
-          </div>
+        {category && slug.trim() !== category.slug && (
+          <Notice>
+            آیتم‌های این دسته با شناسهٔ «{category.slug}» ثبت شده‌اند. اگر شناسه را عوض کنید، باید دستهٔ آن‌ها را دوباره
+            انتخاب کنید.
+          </Notice>
         )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="ترتیب نمایش" error={fieldErrors.order} hint="عدد کوچک‌تر = نمایش بالاتر در سایت">
-            <input
-              type="number"
-              min={0}
-              value={form.order ?? 0}
-              onChange={(e) => set("order", Number(e.target.value))}
-              className={inputCls(fieldErrors.order)}
-            />
-          </Field>
-          <Field label="وضعیت">
-            <label className="flex items-center gap-2 cursor-pointer h-full pt-2">
-              <input
-                type="checkbox"
-                checked={form.is_active ?? true}
-                onChange={(e) => set("is_active", e.target.checked)}
-                className="w-4 h-4 rounded accent-brand"
-              />
-              <span className="text-sm text-charcoal">فعال (نمایش در سایت)</span>
-            </label>
-          </Field>
-        </div>
-
-        {error && <Notice kind="error">{error}</Notice>}
-
-        <FormActions saving={saving} isEdit={isEdit} onCancel={onCancel} />
       </form>
-    </Modal>
+    </Sheet>
   );
+}
+
+/** The first unused identifier of the form "category-7". */
+function freeSlug(categories: Category[]): string {
+  const used = new Set(categories.map((c) => c.slug));
+  let n = categories.length + 1;
+  while (used.has(`category-${n}`)) n++;
+  return `category-${n}`;
 }

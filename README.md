@@ -37,9 +37,26 @@ and holds the offline copy (`fallback.ts`). The site renders that copy at once
 while the API loads and keeps showing it if the API is unreachable, so a
 scanned QR code always opens a menu. Its prices are only as recent as the file.
 
-Burger and sandwich cards show their photo. Only a click or tap takes a burger
-apart into its layers, and another one puts it back together; scrolling never
-does either (`MenuCard.tsx`).
+Cards show the item's photo. If the item has animation layers, a click or tap
+takes it apart into them, and another one puts it back together; scrolling never
+does either (`MenuCard.tsx`). The layers are stored with the item (`layers`, top
+to bottom) and chosen in the admin panel; the description has no influence on
+them, and an item without layers is just a photo.
+
+## Admin panel
+
+`bergeerd_admin/`, in Persian, made for phones first.
+
+- **Order.** Items and categories are put in order by dragging their handle
+  (`components/Sortable.tsx`). The API numbers them 1, 2, 3… itself: a new or
+  moved item goes last in its category, and the gap it leaves is closed. Nobody
+  types these numbers.
+- **Layers.** The editor (`components/LayerEditor.tsx`) takes the pictures and
+  the way they stack from the website's own `burger/layers.ts`, so its preview is
+  what visitors get. The panel therefore only builds with `bergeerd_menu/` next
+  to it, and both must be deployed after a layer is added. `lib/layers.ts` has
+  each layer's name and group; the build fails if one is missing there.
+- **Data.** `menu.tsx` holds the whole menu for all pages and every change to it.
 
 There is one menu. The contact details on the site (address, phone, hours,
 map, Instagram) are fields of the only record in `branches`, a collection from
@@ -130,9 +147,11 @@ Admin (`Authorization: Bearer <jwt>` from `POST /api/auth/login`):
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET, POST | `/api/admin/menu` | |
-| GET, PUT, DELETE | `/api/admin/menu/:id` | |
+| GET, PUT, DELETE | `/api/admin/menu/:id` | `layers`: `[{ "kind", "label" }]`, top to bottom, at most 14 |
+| PUT | `/api/admin/menu/order` | `{ "category", "ids": […] }`: the items of a category, first to last; returns the whole menu |
 | GET, POST | `/api/admin/categories` | |
 | GET, PUT, DELETE | `/api/admin/categories/:id` | |
+| PUT | `/api/admin/categories/order` | `{ "ids": […] }`, first to last; returns the categories |
 | POST | `/api/admin/upload` | multipart field `image`, max 10 MB, returns `{url,…}` |
 
 Invalid input returns `400 {"error":"validation failed","fields":{…}}`.

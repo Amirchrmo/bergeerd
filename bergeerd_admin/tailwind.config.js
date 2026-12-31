@@ -4,19 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          DEFAULT: "hsl(0 73% 41%)",
-          dark: "hsl(0 73% 35%)",
-        },
-        charcoal: "hsl(0 0% 15%)",
-        "warm-gray": "hsl(0 0% 25%)",
+        brand: { DEFAULT: "#d2080b", dark: "#a90609", soft: "#fdeceb" },
+        ink: "#1f1716",
+        muted: "#75686a",
+        line: "#ece5e3",
+        canvas: "#f8f5f3",
       },
       fontFamily: {
-        sans: ["Rezvan", "sans-serif"],
+        sans: ["Vazirmatn Variable", "sans-serif"],
+        display: ["Rezvan", "Vazirmatn Variable", "sans-serif"],
       },
       boxShadow: {
-        menu: "0 4px 20px -2px hsl(0 73% 41% / 0.12)",
-        card: "0 2px 10px -1px hsl(0 0% 0% / 0.08)",
+        card: "0 1px 2px rgb(60 20 15 / 0.05)",
+        lift: "0 14px 34px -10px rgb(60 20 15 / 0.35)",
+        brand: "0 8px 20px -8px rgb(210 8 11 / 0.55)",
       },
     },
   },

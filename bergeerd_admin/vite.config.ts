@@ -7,5 +7,7 @@ export default defineConfig({
   server: {
     port: 5173,
     host: "127.0.0.1",
+    // The layer editor uses the website's own layer pictures (src/lib/layers.ts).
+    fs: { allow: [".", "../bergeerd_menu/src"] },
   },
 });

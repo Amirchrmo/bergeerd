@@ -1,57 +1,101 @@
+@import "@fontsource-variable/vazirmatn";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @font-face {
   font-family: "Rezvan";
-  src: url("./assets/Rezvan.ttf") format("truetype");
-  font-weight: normal;
-  font-style: normal;
+  src: url("./assets/Rezvan.woff2") format("woff2");
   font-display: swap;
 }
 
-:root {
-  --background: 0 0% 98%;
-  --foreground: 0 0% 9%;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A sheet is open: only the sheet scrolls. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    @apply min-h-dvh bg-canvas font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand/50 ring-offset-2 ring-offset-white;
+  }
 }
 
-* {
-  box-sizing: border-box;
+/* Forms and pickers: a sheet from the bottom on phones, a dialog above that. */
+.sheet {
+  @apply m-0 mt-auto max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl bg-white p-0 text-ink shadow-lift sm:m-auto sm:max-h-[86dvh] sm:rounded-3xl;
 }
-
-html {
-  direction: rtl;
+.sheet[open] {
+  display: flex;
+  animation: sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: "Rezvan", sans-serif;
-  color: hsl(var(--foreground));
-  background:
-    radial-gradient(ellipse 80% 50% at 100% -10%, hsl(0 73% 41% / 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 0% 100%, hsl(0 65% 55% / 0.06), transparent),
-    hsl(var(--background));
-  -webkit-font-smoothing: antialiased;
+.sheet::backdrop {
+  background: rgb(31 23 22 / 0.5);
+  animation: fade-in 0.2s;
 }
-
-/* Left-to-right snippets (slugs) inside the RTL layout */
-.ltr-text {
-  direction: ltr;
-  unicode-bidi: embed;
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
 }
-
-@keyframes fade-up {
+@keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
+.toast {
+  animation: sheet-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
 
-.animate-fade-up {
-  animation: fade-up 0.35s ease-out both;
+/* Drag handles: a finger on one drags the row instead of scrolling the page. */
+.drag-handle {
+  @apply cursor-grab touch-none select-none text-muted/60 transition-colors hover:text-brand active:cursor-grabbing;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The printed dots of the logo. */
+.halftone {
+  background-image: radial-gradient(currentColor 1.6px, transparent 1.8px);
+  background-size: 11px 11px;
+}
+
+/* Layer preview; the timing is that of the website (its index.css). */
+.preview-layer {
+  transition: transform 0.45s cubic-bezier(0.5, 0, 0.85, 0.6) calc(var(--from-bottom) * 26ms);
+}
+.is-open .preview-layer {
+  transform: translateY(var(--dy)) rotate(var(--tilt));
+  transition: transform 0.8s cubic-bezier(0.3, 1.35, 0.5, 1) calc(var(--from-top) * 42ms);
+}
+.preview-label {
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s;
+}
+.is-open .preview-label {
+  opacity: 1;
+  transition: opacity 0.4s ease-out calc(0.25s + var(--from-top) * 45ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
 }

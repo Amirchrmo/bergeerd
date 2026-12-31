@@ -1,5 +1,13 @@
 // Shared types mirroring the Go backend models.
 
+/** One layer of the animation that takes a burger apart. */
+export interface ItemLayer {
+  /** Name of its picture; see lib/layers.ts. */
+  kind: string;
+  /** Text shown next to it on the website; may be empty. */
+  label: string;
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -8,6 +16,9 @@ export interface MenuItem {
   image_url: string;
   image_alt: string;
   category: string;
+  /** Top to bottom; null for items saved before there was a layer editor. */
+  layers: ItemLayer[] | null;
+  /** Position in its category, from 1. Changed by dragging (reorderMenuItems). */
   order: number;
   is_active: boolean;
   created_at: string;
@@ -22,7 +33,7 @@ export interface MenuItemInput {
   image_url?: string;
   image_alt?: string;
   category?: string;
-  order?: number;
+  layers?: ItemLayer[];
   is_active?: boolean;
 }
 
@@ -40,7 +51,6 @@ export interface Category {
 export interface CategoryInput {
   slug?: string;
   title?: string;
-  order?: number;
   is_active?: boolean;
 }
 
