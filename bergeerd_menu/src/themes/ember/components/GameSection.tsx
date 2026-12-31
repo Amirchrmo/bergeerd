@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInView } from "motion/react";
 import { Heart, Pause, Play, RotateCcw, Sparkles, Trophy, Zap } from "lucide-react";
-import { LAYERS, VB_W, type Layer } from "@/themes/ember/components/burger/layers";
-import type { LayerKind } from "@/themes/ember/lib/burgerLayers";
+import { LAYERS, VB_W, type Layer, type LayerKind } from "@/themes/ember/components/burger/layers";
 import { toPersianDigits } from "@/core/format";
 import { cn } from "@/lib/utils";
 

@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Heart, Layers, LoaderCircle } from "lucide-react";
 import BurgerStack from "@/themes/ember/components/burger/BurgerStack";
-import { loadLayers } from "@/themes/ember/components/burger/layers";
-import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
+import { knownLayers, loadLayers } from "@/themes/ember/components/burger/layers";
 import { toPersianDigits } from "@/core/format";
+import type { ItemLayer } from "@/core/types";
 import { usePhotosReleased } from "@/lib/photoHold";
 import { cn } from "@/lib/utils";
 
 export interface MenuCardProps {
   name: string;
-  /** Used only to work out the burger's layers; it is not displayed. */
+  /** Only tells whether fries come with it; it is not displayed. */
   description: string;
+  /** What a tap takes apart, top to bottom; without any, the card is just a photo. */
+  layers?: ItemLayer[];
   price: string;
   image: string;
   imageAlt: string;
@@ -39,6 +41,7 @@ const drawn = () =>
 const MenuCard = ({
   name,
   description,
+  layers: chosen,
   price,
   image,
   imageAlt,
@@ -46,7 +49,9 @@ const MenuCard = ({
   index = 0,
   wide = false,
 }: MenuCardProps) => {
-  const recipe = useMemo(() => parseBurgerRecipe(description), [description]);
+  const layers = useMemo(() => knownLayers(chosen), [chosen]);
+  const opens = layers.length > 0;
+  const withFries = opens && /سیب[\s\u200c]*زمینی/.test(description);
   const released = usePhotosReleased();
   const photo = released ? image : "";
 
@@ -57,15 +62,15 @@ const MenuCard = ({
   // On a slow connection a tap can come before the pictures have.
   const [waiting, setWaiting] = useState(false);
   const opening = useRef(false);
-  // The live menu may change the ingredients meanwhile.
-  const latest = useRef(recipe);
+  // The live menu may change the layers meanwhile.
+  const latest = useRef(layers);
   useEffect(() => {
-    latest.current = recipe;
-  }, [recipe]);
+    latest.current = layers;
+  }, [layers]);
 
   const toggle = async () => {
     // Tapping again while it waits changes nothing: it is about to open.
-    if (!recipe || opening.current) return;
+    if (!opens || opening.current) return;
     if (open) {
       setOpen(false);
       return;
@@ -73,7 +78,7 @@ const MenuCard = ({
     opening.current = true;
     setMounted(true);
     const slow = setTimeout(() => setWaiting(true), 120);
-    for (let loaded = null; latest.current && loaded !== latest.current; ) {
+    for (let loaded = null; loaded !== latest.current; ) {
       loaded = latest.current;
       await loadLayers(loaded, true);
       await drawn();
@@ -108,8 +113,6 @@ const MenuCard = ({
     });
   };
 
-  const layerCount = recipe?.layers.length ?? 0;
-
   return (
     <motion.article
       initial={{ opacity: 0, transform: "translateY(40px)" }}
@@ -125,18 +128,18 @@ const MenuCard = ({
     >
       {/* ---------- stage ---------- */}
       <div
-        role={recipe ? "button" : undefined}
-        tabIndex={recipe ? 0 : undefined}
-        aria-expanded={recipe ? open : undefined}
+        role={opens ? "button" : undefined}
+        tabIndex={opens ? 0 : undefined}
+        aria-expanded={opens ? open : undefined}
         aria-busy={waiting || undefined}
         aria-label={
-          recipe ? `${open ? "جمع کردن" : "نمایش"} لایه‌های ${name}` : undefined
+          opens ? `${open ? "جمع کردن" : "نمایش"} لایه‌های ${name}` : undefined
         }
         onClick={toggle}
         onKeyDown={onKeyDown}
         className={cn(
           "relative aspect-square shrink-0 select-none overflow-hidden rounded-[22px] bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-          recipe && "cursor-pointer",
+          opens && "cursor-pointer",
           wide && "md:w-1/2",
         )}
         style={{ WebkitTapHighlightColor: "transparent" }}
@@ -147,7 +150,7 @@ const MenuCard = ({
           loading="lazy"
           decoding="async"
           // The layers come right after the photo, so that a tap finds them ready.
-          onLoad={() => recipe && loadLayers(recipe)}
+          onLoad={() => loadLayers(layers)}
           draggable={false}
           className={cn(
             "absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out",
@@ -161,7 +164,7 @@ const MenuCard = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/25" />
 
           {/* the photo steps back, and the burger comes apart */}
-          {recipe && mounted && (
+          {opens && mounted && (
             <>
               <div
                 className={cn(
@@ -170,12 +173,12 @@ const MenuCard = ({
                 )}
               />
               <BurgerStack
-                recipe={recipe}
+                layers={layers}
                 open={open}
                 className="pointer-events-none !absolute inset-y-[4%] left-[3%]"
               />
               <ul className="sr-only">
-                {recipe.layers.map((l) => l.label && <li key={l.kind}>{l.label}</li>)}
+                {layers.map((l, i) => l.label && <li key={i}>{l.label}</li>)}
               </ul>
             </>
           )}
@@ -210,7 +213,7 @@ const MenuCard = ({
           </button>
 
           {/* what a tap does */}
-          {recipe && (
+          {opens && (
             <span className="glass pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-[11px] font-semibold text-white">
               {waiting ? (
                 <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
@@ -221,7 +224,7 @@ const MenuCard = ({
             </span>
           )}
 
-          {recipe?.withFries && (
+          {withFries && (
             <span className="glass pointer-events-none absolute bottom-3 left-3 rounded-full px-2.5 py-1 font-body text-[11px] text-gold">
               + سیب‌زمینی
             </span>
@@ -246,10 +249,10 @@ const MenuCard = ({
           >
             {name}
           </h3>
-          {recipe && (
+          {opens && (
             <span className="mt-1 flex shrink-0 items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 font-body text-[11px] text-muted-foreground">
               <Layers className="h-3 w-3" />
-              {toPersianDigits(layerCount)} لایه
+              {toPersianDigits(layers.length)} لایه
             </span>
           )}
         </div>

@@ -1,11 +1,13 @@
 import { motion } from "motion/react";
 import MenuCard, { type MenuCardProps } from "./MenuCard";
 import { toPersianDigits } from "@/core/format";
+import type { ItemLayer } from "@/core/types";
 
 interface MenuItem {
   id: string;
   name: string;
   description: string;
+  layers?: ItemLayer[];
   price: string;
   image: string;
   imageAlt: string;
@@ -30,8 +32,9 @@ export const slugify = (s: string) =>
 
 /**
  * A menu category: editorial heading (title, item count, a rule that
- * draws in on scroll) and a responsive RTL grid. Sections whose items have no
- * descriptions (add-ons such as toppings and sauces) use compact tiles.
+ * draws in on scroll) and a responsive RTL grid. Sections whose items have
+ * neither a description nor layers (add-ons such as toppings and sauces) use
+ * compact tiles.
  */
 const MenuSection = ({
   title,
@@ -50,7 +53,7 @@ const MenuSection = ({
   );
 
   const id = sectionId || `section-${slugify(title)}`;
-  const compact = sortedItems.every((it) => !it.description?.trim());
+  const compact = sortedItems.every((it) => !it.description?.trim() && !it.layers?.length);
 
   return (
     <section id={id} className="scroll-mt-28 py-12 md:py-16">
@@ -113,6 +116,7 @@ const MenuSection = ({
               key={keys[i]}
               name={item.name}
               description={item.description}
+              layers={item.layers}
               price={item.price}
               image={item.image}
               imageAlt={item.imageAlt}

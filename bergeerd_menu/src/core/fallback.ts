@@ -4,7 +4,7 @@
  * always opens a menu. Contact details mirror seeder.DefaultBranch in
  * bergeerd_api.
  */
-import type { Menu, MenuItem } from "./types";
+import type { ItemLayer, Menu, MenuItem } from "./types";
 import classicBurger from "@/assets/web/real-classic.webp";
 import karamel from "@/assets/web/real-karamel.webp";
 import spoicy from "@/assets/web/real-spoicy.webp";
@@ -30,12 +30,29 @@ import jalapenoSauce from "@/assets/web/sauces/jalapeno.webp";
 import smokySauce from "@/assets/web/sauces/smoky.webp";
 import mangoChiliSauce from "@/assets/web/sauces/mango-chili.webp";
 
+/* Layers of the burgers and the sandwich, top to bottom; seeder.go has the same. */
+const layer = (kind: string, label: string): ItemLayer => ({ kind, label });
+const sauce = layer("sauceBurger", "سس برگرد");
+const garlic = layer("sauceGarlic", "سس سیر");
+const lettuce = layer("lettuce", "کاهو");
+const tomato = layer("tomato", "گوجه");
+const onion = layer("onion", "پیاز");
+const pickles = layer("pickles", "خیارشور");
+const basil = layer("basil", "ریحان");
+const burger = (...fillings: ItemLayer[]) => [
+  layer("bunTop", "نان کره‌ای"),
+  ...fillings,
+  layer("patty", "۱۳۰ گرم گوشت"),
+  layer("bunBottom", ""),
+];
+
 const burgers: MenuItem[] = [
   {
     id: "classic-burger",
     name: "کلاسیک برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با کاهو تازه،پیاز، گوجه، خیارشور و سس برگرد روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(sauce, lettuce, tomato, onion, pickles),
     price: "۵۹۰",
     image: classicBurger,
     imageAlt: "برگر کلاسیک با مخلفات تازه",
@@ -45,6 +62,7 @@ const burgers: MenuItem[] = [
     name: "کارامل برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با پیاز کاراملی، کاهو تازه، گوجه، خیارشور و سس برگرد روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(sauce, lettuce, tomato, pickles, layer("caramelOnion", "پیاز کاراملی")),
     price: "۶۶۰",
     image: karamel,
     imageAlt: "برگر کارامل با مخلفات تازه",
@@ -54,6 +72,7 @@ const burgers: MenuItem[] = [
     name: "اسپایسی برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با هالوپینو تند، کاهو تازه، گوجه، خیارشور و سس برگرد روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(sauce, lettuce, tomato, pickles, layer("jalapeno", "هالوپینو")),
     price: "۶۴۰",
     image: spoicy,
     imageAlt: "برگر کارامل با مخلفات تازه",
@@ -63,6 +82,7 @@ const burgers: MenuItem[] = [
     name: "چیز برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با دو ورق پنیر چدار ذوب شده، کاهو تازه، گوجه، خیارشور و سس برگرد روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(sauce, lettuce, tomato, pickles, layer("cheddar", "پنیر چدار")),
     price: "۶۶۰",
     image: chiz,
     imageAlt: "چیزبرگر با پنیر ذوب شده",
@@ -72,6 +92,7 @@ const burgers: MenuItem[] = [
     name: "ماشروم برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با سس قارچ، کاهو تازه، گوجه،خیارشور و پیازچه روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(lettuce, tomato, layer("scallion", "پیازچه"), pickles, layer("mushroom", "سس قارچ")),
     price: "۶۹۰",
     image: mash,
     imageAlt: "ماشروم برگر با قارچ تازه",
@@ -81,6 +102,7 @@ const burgers: MenuItem[] = [
     name: "دودی برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با دو ورق پنیر دودی، کاهو تازه،پاپریکای کبابی، گوجه، خیارشور و سس برگرد روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(sauce, lettuce, tomato, pickles, layer("paprika", "پاپریکای کبابی"), layer("smokedCheese", "پنیر دودی")),
     price: "۶۹۰",
     image: doody,
     imageAlt: "برگر دودی با طعم باربیکیو",
@@ -90,6 +112,7 @@ const burgers: MenuItem[] = [
     name: "محلی برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با پنیر لیقوان، ریحان تازه، گوجه و سس سیر روی نان کره ای به همراه سیب زمینی.",
+    layers: burger(garlic, tomato, basil, layer("whiteCheese", "پنیر لیقوان")),
     price: "۶۶۰",
     image: mahali,
     imageAlt: "برگر محلی با مواد محلی",
@@ -99,6 +122,7 @@ const burgers: MenuItem[] = [
     name: "بیکن برگرد",
     description:
       "۱۳۰ گرم گوشت گوساله آبدار با بیکن دودی، کاهو تازه،پیاز، گوجه، خیارشور و سس برگرد روی نان کره ای به همراه سیب زمینی",
+    layers: burger(sauce, lettuce, tomato, onion, pickles, layer("bacon", "بیکن دودی")),
     price: "۷۲۰",
     image: beyken,
     imageAlt: "برگر بیکن دودی",
@@ -111,6 +135,15 @@ const sandwiches: MenuItem[] = [
     name: "ساندویچ مرغ",
     description:
       "۱۲۰ گرم فیله مرغ با خیار، گوجه، ریحان تازه، و سس انبه و چیلی روی نان چاپاتا کره ای به همراه سیب زمینی.",
+    layers: [
+      layer("ciabattaTop", "نان چاپاتا"),
+      layer("sauceMango", "سس انبه و چیلی"),
+      tomato,
+      layer("cucumber", "خیار"),
+      basil,
+      layer("chicken", "۱۲۰ گرم فیله مرغ"),
+      layer("ciabattaBottom", ""),
+    ],
     price: "۵۲۰",
     image: chiken,
     imageAlt: "ساندویچ مرغ",

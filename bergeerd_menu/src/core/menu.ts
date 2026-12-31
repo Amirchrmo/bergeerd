@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { FALLBACK_MENU } from "./fallback";
-import type { Contact, Menu, MenuItem, MenuSectionData } from "./types";
+import type { Contact, ItemLayer, Menu, MenuItem, MenuSectionData } from "./types";
 
 // e.g. "/api" in production, "http://localhost:8080/api" in development.
 const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
@@ -14,6 +14,8 @@ interface ApiMenuItem {
   price: string;
   image_url: string;
   image_alt: string;
+  /** null for items last saved before there was a layer editor. */
+  layers: ItemLayer[] | null;
   order: number;
 }
 
@@ -59,6 +61,7 @@ function mapItem(it: ApiMenuItem): MenuItem {
     price: it.price,
     image: smallPhoto(it.image_url),
     imageAlt: it.image_alt,
+    layers: it.layers ?? [],
     order: it.order,
   };
 }

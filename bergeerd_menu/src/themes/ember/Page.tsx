@@ -10,7 +10,7 @@ import GameSection from "@/themes/ember/components/GameSection";
 import LocationSection from "@/themes/ember/components/LocationSection";
 import Footer from "@/themes/ember/components/Footer";
 import { useScrollReveal } from "@/themes/ember/hooks/useScrollReveal";
-import { parseBurgerRecipe } from "@/themes/ember/lib/burgerLayers";
+import { knownLayers } from "@/themes/ember/components/burger/layers";
 import { initSmoothScroll } from "@/themes/ember/lib/smoothScroll";
 import type { Menu } from "@/core/types";
 
@@ -53,9 +53,7 @@ const Page = ({ ready, menu }: { ready: boolean; menu: Menu }) => {
     const words = new Set<string>();
     for (const section of visibleSections) {
       for (const item of section.items) {
-        parseBurgerRecipe(item.description)?.layers.forEach(
-          (l) => l.label && words.add(l.label),
-        );
+        knownLayers(item.layers).forEach((l) => l.label && words.add(l.label));
       }
     }
     return [...words];

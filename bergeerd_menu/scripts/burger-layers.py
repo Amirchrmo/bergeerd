@@ -9,8 +9,8 @@
 
 Every ingredient is modelled here in code and rendered with Blender (the bpy
 package, a 430 MB download), lit and coloured after the menu's own photos. To
-add one: write its function, list it in BUILD, and add its name to LayerKind
-in src/themes/ember/lib/burgerLayers.ts.
+add one: write its function, list it in BUILD, and give it a name and a group
+in bergeerd_admin/src/lib/layers.ts, where the admin panel's layer editor offers it.
 
 World units: a bun has radius 1. The camera is orthographic and looks down by
 ELEV degrees. A picture is SPAN units wide, which the website counts as 240.
