@@ -19,9 +19,11 @@ export type LayerKind =
   | "cheddar"
   | "smokedCheese"
   | "whiteCheese"
+  | "halloumi"
   | "lettuce"
   | "tomato"
   | "onion"
+  | "pickledOnion"
   | "caramelOnion"
   | "scallion"
   | "pickles"
@@ -30,10 +32,12 @@ export type LayerKind =
   | "paprika"
   | "bacon"
   | "basil"
+  | "arugula"
   | "mushroom"
   | "sauceBurger"
   | "sauceGarlic"
   | "sauceMango"
+  | "sauceHoneyMustard"
   | "sauce";
 
 export interface BurgerLayer {
@@ -54,14 +58,17 @@ const FILLING_ORDER: LayerKind[] = [
   "sauceBurger",
   "sauceGarlic",
   "sauceMango",
+  "sauceHoneyMustard",
   "sauce",
   "lettuce",
   "tomato",
   "onion",
+  "pickledOnion",
   "scallion",
   "pickles",
   "cucumber",
   "basil",
+  "arugula",
   "jalapeno",
   "paprika",
   "bacon",
@@ -70,6 +77,7 @@ const FILLING_ORDER: LayerKind[] = [
   "cheddar",
   "smokedCheese",
   "whiteCheese",
+  "halloumi",
   "patty",
   "chicken",
 ];
@@ -81,7 +89,7 @@ interface Rule {
 }
 
 // Order matters: longer phrases are consumed first so that e.g. "پیاز کاراملی"
-// is not also counted as plain "پیاز", and "خیارشور" is not also "خیار".
+// or "پیکل پیاز" is not also counted as plain "پیاز", and "خیارشور" is not also "خیار".
 const RULES: Rule[] = [
   {
     re: /([۰-۹0-9]+)\s*گرم\s*(فیله\s*)?مرغ/,
@@ -100,14 +108,17 @@ const RULES: Rule[] = [
   { re: /سس\s*برگرد/, kind: "sauceBurger", label: "سس برگرد" },
   { re: /سس\s*سیر/, kind: "sauceGarlic", label: "سس سیر" },
   { re: /سس\s*انبه(\s*و\s*چیلی)?|سس\s*چیلی/, kind: "sauceMango", label: "سس انبه و چیلی" },
+  { re: /سس\s*(خردل(\s*و?\s*عسل)?|عسل\s*و?\s*خردل)/, kind: "sauceHoneyMustard", label: "سس خردل عسل" },
   { re: /پنیر\s*چدار/, kind: "cheddar", label: "پنیر چدار" },
   { re: /پنیر\s*دودی/, kind: "smokedCheese", label: "پنیر دودی" },
   { re: /پنیر\s*لیقوان|لیقوان/, kind: "whiteCheese", label: "پنیر لیقوان" },
+  { re: /(پنیر\s*)?هالومی/, kind: "halloumi", label: "پنیر هالومی" },
   { re: /پنیر/, kind: "cheddar", label: "پنیر" },
   { re: /بیکن\s*دودی/, kind: "bacon", label: "بیکن دودی" },
   { re: /بیکن/, kind: "bacon", label: "بیکن" },
   { re: /هالوپینو/, kind: "jalapeno", label: "هالوپینو" },
   { re: /پیاز\s*کاراملی/, kind: "caramelOnion", label: "پیاز کاراملی" },
+  { re: /پیکل\s*پیاز|پیاز\s*پیکل/, kind: "pickledOnion", label: "پیکل پیاز" },
   { re: /پیازچه/, kind: "scallion", label: "پیازچه" },
   { re: /پیاز/, kind: "onion", label: "پیاز" },
   { re: /خیار\s*شور/, kind: "pickles", label: "خیارشور" },
@@ -115,6 +126,7 @@ const RULES: Rule[] = [
   { re: /گوجه/, kind: "tomato", label: "گوجه" },
   { re: /کاهو/, kind: "lettuce", label: "کاهو" },
   { re: /ریحان/, kind: "basil", label: "ریحان" },
+  { re: /روکولا/, kind: "arugula", label: "روکولا" },
   { re: /پاپریکای?\s*کبابی/, kind: "paprika", label: "پاپریکای کبابی" },
   { re: /پاپریکا/, kind: "paprika", label: "پاپریکا" },
   { re: /سس\s*([^\s،,.]+)/, kind: "sauce", label: (m) => `سس ${m[1]}` },

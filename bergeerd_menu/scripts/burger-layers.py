@@ -502,6 +502,26 @@ def white_cheese():
     return dict(t=0.075)
 
 
+def halloumi():
+    """Thick grilled slabs: white and springy at the sides, seared on top."""
+    m = Mat("halloumi", "#fbf3df", rough=0.4, sss=0.4, sss_r=(1, 0.85, 0.6), sss_scale=0.07, coat=0.3)
+    base = m.ramp(m.noise(4, 6), [(0.3, "#f3e4c2"), (0.6, "#fdf8ea")])
+    gold = m.mix(m.ramp(m.noise(3.2, 8, 0.7, 0.5), [(0.4, 0.0), (0.66, 0.85)]), base, "#dc9a45")
+    w = m.node("ShaderNodeTexWave", Scale=1.25, Distortion=1.1, Detail=3.0)
+    m.link(m.coords(), w.inputs["Vector"])
+    bars = m.ramp(w.outputs["Fac"], [(0.72, 0.0), (0.9, 0.9)])
+    broken = m.ramp(m.noise(6, 7, 0.7), [(0.34, 0.25), (0.55, 1.0)])
+    seared = m.mix(m.mix(1.0, bars, broken, "MULTIPLY"), gold, "#7a3a12")
+    m.color(m.mix(m.attr("face"), base, seared))
+    m.bump(m.noise(14, 7, 0.65), 0.25, 0.02)
+    for i, (x, y, z, rz) in enumerate([(-0.45, 0.02, 0.0, 0.1), (0.45, -0.04, 0.012, -0.07)]):
+        ob = rounded_box("hal", 0.43, 0.74, 0.085, 0.32, 40 + i, wob=0.045, nu=220, nv=80)
+        attribute(ob, "face", lambda c: min(1, max(0, (c.z - 0.035) / 0.03)))
+        ob.location, ob.rotation_euler = (x, y, z - 0.085), (0.0, 0.03 * (-1) ** i, rz)
+        m.on(ob)
+    return dict(t=0.15)
+
+
 # ------------------------------------------------------------------ vegetables
 def leaf_material(name, dark, mid, light, vein, vein_scale=1.0, veins=0.3):
     m = Mat(name, mid, rough=0.38, sss=0.25, sss_r=(0.5, 1, 0.2), sss_scale=0.05, coat=0.25)
@@ -616,6 +636,88 @@ def onion():
         if i < 3:
             ring(x + 0.02, y - 0.015, z - 0.01, R * 0.74, 0.023, 0.058, 0.05, -0.03, i * 2.1 + 0.5)
     return dict(t=0.06)
+
+
+def pickled_onion():
+    """Soft petals of red onion, dyed pink right through by the vinegar."""
+    m = Mat("pickled", "#e0689a", rough=0.2, sss=0.4, sss_r=(1, 0.4, 0.55), sss_scale=0.07, coat=0.6)
+    c = m.ramp(m.attr("rim"), [(0.0, "#ea8fb0"), (0.45, "#d6558a"), (1.0, "#a51f5c")])
+    m.color(m.mix(m.ramp(m.noise(5, 5), [(0.4, 0.0), (0.75, 0.3)]), c, "#f4b4ca"))
+    m.bump(m.noise(26, 4, stretch=(1, 1, 4)), 0.1, 0.01)
+    rnd = random.Random(21)
+    # The last few hang over the front edge, as in the photos.
+    spots = [(x, y, rnd.random() * 2 * math.pi, 0.0) for x, y in scatter_disc(32, 0.72, 0.17, 31)]
+    spots += [(-0.55, -0.62, -2.0, 0.16), (0.12, -0.74, -1.3, 0.2), (0.62, -0.58, -0.9, 0.17)]
+    for i, (x, y, rz, hang) in enumerate(spots):
+        R, arc = rnd.uniform(0.24, 0.42), rnd.uniform(1.3, 2.2)
+        W, lean = rnd.uniform(0.055, 0.09), rnd.uniform(0.35, 0.9)
+
+        def fn(u, v, R=R, arc=arc, W=W, lean=lean, i=i):
+            a, s = (u - 0.5) * arc, (v - 0.5) * 2
+            w = W * max(0.0, 1 - abs(2 * u - 1) ** 2.3) ** 0.85 + 0.003
+            r = R + s * w * math.cos(lean)
+            cup = 0.028 * (1 - s * s)
+            return (r * math.cos(a) - R, r * math.sin(a), s * w * math.sin(lean) * 0.7 + cup + 0.02 * math.sin(a * 3 + i))
+
+        ob = grid(fn, 70, 16, "petal")
+        n = len(ob.data.vertices)
+        at = ob.data.attributes.new("rim", "FLOAT", "POINT")
+        at.data.foreach_set("value", [min(1, max(0, (k // 70) / 15 * 0.9 + 0.2 * fbm(ob.data.vertices[k].co, 3, 5, i))) for k in range(n)])
+        solidify(ob, 0.024)
+        subsurf(ob)
+        ob.location = (x, y, -0.05 + 0.028 * (i % 4))
+        ob.rotation_euler = (rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), rz)
+        if hang:
+            bpy.context.view_layer.update()
+            inv = ob.matrix_world.inverted()
+            for vert in ob.data.vertices:
+                q = ob.matrix_world @ vert.co
+                q.z -= hang * max(0.0, math.hypot(q.x, q.y) - 0.84) * 3.2
+                vert.co = inv @ q
+        m.on(ob)
+    return dict(t=0.08)
+
+
+def arugula():
+    """Rocket: long leaves with a round tip, deep side lobes and a pale rib."""
+    m = leaf_material("arugula", "#1d4f14", "#357a24", "#4f9636", "#79b257", 0.7, 0.35)
+    rib = Mat("rib", "#b5d48c", rough=0.4, coat=0.2)
+    rnd = random.Random(14)
+    spots = [(-0.46, 0.4, 2.6), (0.0, 0.5, 1.2), (0.46, 0.36, 0.6), (-0.5, 0.12, 3.3), (0.0, 0.12, 0.2), (0.52, 0.04, -0.1), (-0.1, -0.08, 2.9), (-0.52, -0.2, 3.7), (0.24, -0.26, -0.5), (-0.24, -0.42, 4.2), (0.12, -0.5, -1.4), (0.54, -0.3, -0.7)]
+    for i, (x, y, rz) in enumerate(spots):
+        L, W = rnd.uniform(0.4, 0.48), rnd.uniform(0.2, 0.25)
+        curl, ph = rnd.uniform(0.05, 0.12), rnd.uniform(-0.03, 0.03)
+
+        def half(t, ph=ph, W=W):
+            tip = math.exp(-(((t - 0.78) / 0.2) ** 2))
+            lobes = 0.62 * math.exp(-(((t - 0.5 - ph) / 0.055) ** 2)) + 0.45 * math.exp(-(((t - 0.31 + ph) / 0.045) ** 2))
+            end = max(0.0, 1 - max(0.0, (t - 0.7) / 0.3) ** 2.4) ** 0.6
+            return W * max(0.13 * min(1, t * 6), tip, lobes) * end + 0.004
+
+        def spine(t, L=L, curl=curl):
+            return ((t - 0.5) * 2 * L, -curl * (2 * t - 1) ** 2)
+
+        def fn(u, v, half=half, spine=spine, i=i):
+            s, (lx, lz) = (v - 0.5) * 2, spine(u)
+            w = half(u)
+            # Lobes point forward, towards the tip.
+            return (lx + 0.35 * abs(s) * w * (u < 0.66), s * w, lz + 0.3 * abs(s) ** 1.5 * w + 0.014 * math.sin(u * 22 + i) * abs(s) + 0.02 * fbm((lx, s * w, i), 3, 4, i))
+
+        ob = grid(fn, 150, 31, "rocket")
+        attribute(ob, "h", lambda c, W=W: min(1, max(0, 0.95 - abs(c.y) / W * 0.6 + 0.3 * fbm(c, 3, 5, 3))))
+        solidify(ob, 0.008)
+        ob.location, ob.rotation_euler = (x, y, 0.0 + 0.03 * (i % 3)), (rnd.uniform(-0.25, 0.25), rnd.uniform(-0.12, 0.12), rz)
+        m.on(ob)
+
+        def stem(u, v, spine=spine):
+            lx, lz = spine(u * 1.02 - 0.06)
+            b = v * 2 * math.pi
+            return (lx, 0.012 * (1.25 - u) * math.cos(b), lz + 0.008 + 0.01 * math.sin(b))
+
+        st = grid(stem, 50, 9, "stem")
+        st.location, st.rotation_euler = ob.location, ob.rotation_euler
+        rib.on(st)
+    return dict(t=0.075)
 
 
 def discs(n, R, seed, skin_c, flesh_in, flesh_out, seed_c, thick=0.055, min_d=0.3, area=0.72, tilt=0.09, ridges=0, hole=0.0, seeds=9, seed_r=0.45):
@@ -902,9 +1004,11 @@ BUILD = {
     "cheddar": lambda: cheese("#fb8a10", "#ee7406", "#ff9f26"),
     "smokedCheese": lambda: cheese("#e9bd72", "#c98d3c", "#f3d6a0"),
     "whiteCheese": white_cheese,
+    "halloumi": halloumi,
     "lettuce": lettuce,
     "tomato": tomato,
     "onion": onion,
+    "pickledOnion": pickled_onion,
     "caramelOnion": caramel_onion,
     "scallion": scallion,
     "pickles": pickles,
@@ -913,10 +1017,12 @@ BUILD = {
     "paprika": paprika,
     "bacon": bacon,
     "basil": basil,
+    "arugula": arugula,
     "mushroom": mushroom,
     "sauceBurger": lambda: sauce("#e8ae70", "#dc9a58", "#efbf88", "#b5622a", 1),
     "sauceGarlic": lambda: sauce("#f1e6cc", "#e8dabb", "#f8f1e0", "#7f8f4c", 5),
     "sauceMango": lambda: sauce("#e87a08", "#d86806", "#f39420", "#9a1f08", 7),
+    "sauceHoneyMustard": lambda: sauce("#efb82c", "#e2a31c", "#f8cf58", "#6b3a0c", 11),
     "sauce": lambda: sauce("#8f2a0a", "#7c2107", "#a93c14", "#4a1206", 9),
 }
 
