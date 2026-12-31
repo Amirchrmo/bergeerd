@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"log"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -45,16 +46,20 @@ func (s *CategoryService) Exists(ctx context.Context, branchID primitive.ObjectI
 	return err == nil, err
 }
 
-// Create validates and inserts a new category in a branch.
+// Create validates and inserts a new category, as the last one of the branch.
 func (s *CategoryService) Create(ctx context.Context, branchID primitive.ObjectID, in models.CategoryInput) (models.Category, error) {
 	if err := validation.ValidateCategoryInput(in, true); err != nil {
+		return models.Category{}, err
+	}
+	order, err := s.nextOrder(ctx, branchID)
+	if err != nil {
 		return models.Category{}, err
 	}
 	cat := models.Category{
 		BranchID: branchID,
 		Slug:     trimmed(in.Slug),
 		Title:    trimmed(in.Title),
-		Order:    intOr(in.Order, 0),
+		Order:    order,
 		IsActive: boolOr(in.IsActive, true),
 	}
 	if err := s.repo.Create(ctx, &cat); err != nil {
@@ -80,9 +85,6 @@ func (s *CategoryService) Update(ctx context.Context, id string, in models.Categ
 	if in.Title != nil {
 		set["title"] = trimmed(in.Title)
 	}
-	if in.Order != nil {
-		set["order"] = *in.Order
-	}
 	if in.IsActive != nil {
 		set["is_active"] = *in.IsActive
 	}
@@ -98,7 +100,49 @@ func (s *CategoryService) Update(ctx context.Context, id string, in models.Categ
 // Delete removes a category. Its items stay in the database but are no
 // longer shown until they are moved to another category.
 func (s *CategoryService) Delete(ctx context.Context, id string) error {
-	return notFound(s.repo.Delete(ctx, id))
+	cat, err := s.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return notFound(err)
+	}
+	// Close the gap in the numbers. The category is gone either way, and a gap
+	// does not change what the website shows.
+	if err := s.arrange(ctx, cat.BranchID, nil); err != nil {
+		log.Printf("renumber categories: %v", err)
+	}
+	return nil
+}
+
+// Reorder puts the branch's categories in the order of ids and returns them.
+func (s *CategoryService) Reorder(ctx context.Context, branchID primitive.ObjectID, ids []string) ([]models.Category, error) {
+	if err := s.arrange(ctx, branchID, ids); err != nil {
+		return nil, err
+	}
+	return s.List(ctx, branchID)
+}
+
+// arrange numbers the categories 1, 2, 3…, the given ids first.
+func (s *CategoryService) arrange(ctx context.Context, branchID primitive.ObjectID, ids []string) error {
+	cats, err := s.repo.List(ctx, branchID)
+	if err != nil {
+		return err
+	}
+	current := make([]primitive.ObjectID, len(cats))
+	for i, c := range cats {
+		current[i] = c.ID
+	}
+	return s.repo.Arrange(ctx, reordered(current, ids))
+}
+
+// nextOrder is the number that puts a category after all the others.
+func (s *CategoryService) nextOrder(ctx context.Context, branchID primitive.ObjectID) (int, error) {
+	cats, err := s.repo.List(ctx, branchID)
+	if err != nil || len(cats) == 0 {
+		return 1, err
+	}
+	return cats[len(cats)-1].Order + 1, nil
 }
 
 // SeedIfEmpty inserts the given categories when the branch has none.

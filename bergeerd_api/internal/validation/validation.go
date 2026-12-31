@@ -63,9 +63,25 @@ func (e *ErrValidation) optional(field string, p *string, max int) {
 	}
 }
 
-func (e *ErrValidation) order(p *int) {
-	if p != nil && *p < 0 {
-		e.add("order", "must be zero or positive")
+// maxLayers is as many as fit in the card; the admin panel has the same limit.
+const maxLayers = 14
+
+var layerKindRe = regexp.MustCompile(`^[a-zA-Z]{1,40}$`)
+
+// layers checks the form of the list only. Which pictures exist is known to the
+// website and the admin panel, and the website skips those it does not have.
+func (e *ErrValidation) layers(p *[]models.ItemLayer) {
+	if p == nil {
+		return
+	}
+	if len(*p) > maxLayers {
+		e.add("layers", "too many layers")
+	}
+	for _, l := range *p {
+		if !layerKindRe.MatchString(l.Kind) {
+			e.add("layers", "unknown layer")
+		}
+		e.optional("layers", &l.Label, 40)
 	}
 }
 
@@ -104,7 +120,6 @@ func ValidateCategoryInput(in models.CategoryInput, create bool) error {
 		}
 	}
 	v.required("title", in.Title, 120, create)
-	v.order(in.Order)
 	return v.result()
 }
 
@@ -125,6 +140,6 @@ func ValidateMenuItemInput(in models.MenuItemInput, create bool) error {
 			v.add("image_url", "is too long")
 		}
 	}
-	v.order(in.Order)
+	v.layers(in.Layers)
 	return v.result()
 }

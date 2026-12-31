@@ -65,12 +65,27 @@ type Category struct {
 	UpdatedAt time.Time          `json:"updated_at" bson:"updated_at"`
 }
 
-// CategoryInput is the payload for creating/updating a category.
+// CategoryInput is the payload for creating/updating a category. The order is
+// not part of it: see OrderInput.
 type CategoryInput struct {
 	Slug     *string `json:"slug"`
 	Title    *string `json:"title"`
-	Order    *int    `json:"order"`
 	IsActive *bool   `json:"is_active"`
+}
+
+// OrderInput is the payload that puts categories, or the items of one
+// category, in a new order: their ids, first to last.
+type OrderInput struct {
+	Category string   `json:"category"` // items only
+	IDs      []string `json:"ids"`
+}
+
+// ItemLayer is one picture of the animation that takes a burger apart.
+type ItemLayer struct {
+	// Kind names the picture (bergeerd_menu/src/assets/web/layers/<kind>.webp).
+	Kind string `json:"kind"  bson:"kind"`
+	// Label is the text shown next to the layer; it may be empty.
+	Label string `json:"label" bson:"label"`
 }
 
 // MenuItem is one dish or drink on the menu.
@@ -83,22 +98,26 @@ type MenuItem struct {
 	ImageURL    string             `json:"image_url"   bson:"image_url"`
 	ImageAlt    string             `json:"image_alt"   bson:"image_alt"`
 	Category    string             `json:"category"    bson:"category"`
-	Order       int                `json:"order"       bson:"order"`
-	IsActive    bool               `json:"is_active"   bson:"is_active"`
-	CreatedAt   time.Time          `json:"created_at"  bson:"created_at"`
-	UpdatedAt   time.Time          `json:"updated_at"  bson:"updated_at"`
+	// Layers of the animation, top to bottom, as chosen in the admin panel.
+	// Without any, the website shows just the photo.
+	Layers    []ItemLayer `json:"layers"      bson:"layers"`
+	Order     int         `json:"order"       bson:"order"`
+	IsActive  bool        `json:"is_active"   bson:"is_active"`
+	CreatedAt time.Time   `json:"created_at"  bson:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"  bson:"updated_at"`
 }
 
-// MenuItemInput is the payload for creating/updating a menu item.
+// MenuItemInput is the payload for creating/updating a menu item. The order is
+// not part of it: see OrderInput.
 type MenuItemInput struct {
-	Name        *string `json:"name"`
-	Description *string `json:"description"`
-	Price       *string `json:"price"`
-	ImageURL    *string `json:"image_url"`
-	ImageAlt    *string `json:"image_alt"`
-	Category    *string `json:"category"`
-	Order       *int    `json:"order"`
-	IsActive    *bool   `json:"is_active"`
+	Name        *string      `json:"name"`
+	Description *string      `json:"description"`
+	Price       *string      `json:"price"`
+	ImageURL    *string      `json:"image_url"`
+	ImageAlt    *string      `json:"image_alt"`
+	Category    *string      `json:"category"`
+	Layers      *[]ItemLayer `json:"layers"`
+	IsActive    *bool        `json:"is_active"`
 }
 
 // MenuSection is one category of the public menu with its active items.

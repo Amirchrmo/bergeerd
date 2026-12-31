@@ -77,6 +77,23 @@ func (d docs[T]) setByID(ctx context.Context, id string, set bson.M) error {
 	return nil
 }
 
+// arrange numbers the documents 1, 2, 3… in the order of ids. Documents that
+// already have the right number are not touched.
+func (d docs[T]) arrange(ctx context.Context, ids []primitive.ObjectID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	now := time.Now().UTC()
+	writes := make([]mongo.WriteModel, len(ids))
+	for i, id := range ids {
+		writes[i] = mongo.NewUpdateOneModel().
+			SetFilter(bson.M{"_id": id, "order": bson.M{"$ne": i + 1}}).
+			SetUpdate(bson.M{"$set": bson.M{"order": i + 1, "updated_at": now}})
+	}
+	_, err := d.col.BulkWrite(ctx, writes)
+	return err
+}
+
 func (d docs[T]) deleteByID(ctx context.Context, id string) error {
 	oid, err := ObjectID(id)
 	if err != nil {

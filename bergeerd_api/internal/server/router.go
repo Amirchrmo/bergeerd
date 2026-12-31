@@ -63,6 +63,7 @@ func New(
 			admin.GET("/menu", menuH.List)
 			admin.GET("/menu/:id", menuH.Get)
 			admin.POST("/menu", menuH.Create)
+			admin.PUT("/menu/order", menuH.Reorder)
 			admin.PUT("/menu/:id", menuH.Update)
 			admin.DELETE("/menu/:id", menuH.Delete)
 			admin.POST("/upload", menuH.UploadImage)
@@ -70,6 +71,7 @@ func New(
 			admin.GET("/categories", categoryH.List)
 			admin.GET("/categories/:id", categoryH.Get)
 			admin.POST("/categories", categoryH.Create)
+			admin.PUT("/categories/order", categoryH.Reorder)
 			admin.PUT("/categories/:id", categoryH.Update)
 			admin.DELETE("/categories/:id", categoryH.Delete)
 		}

@@ -69,6 +69,11 @@ func (r *CategoryRepo) Update(ctx context.Context, id string, set bson.M) error 
 	return r.setByID(ctx, id, set)
 }
 
+// Arrange numbers the categories 1, 2, 3… in the order of ids.
+func (r *CategoryRepo) Arrange(ctx context.Context, ids []primitive.ObjectID) error {
+	return r.arrange(ctx, ids)
+}
+
 // Delete removes a category by id.
 func (r *CategoryRepo) Delete(ctx context.Context, id string) error {
 	return r.deleteByID(ctx, id)

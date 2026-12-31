@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -225,5 +226,125 @@ func TestMenuRules(t *testing.T) {
 	}
 	if _, err := e.menu.Get(e.ctx, "not-an-id"); !errors.Is(err, service.ErrNotFound) {
 		t.Fatalf("malformed id: err = %v", err)
+	}
+}
+
+// names lists the items of a category with their numbers, in display order.
+func (e *env) names(branch models.Branch, category string) []string {
+	out := []string{}
+	for _, it := range must(e.menu.List(e.ctx, branch.ID)) {
+		if it.Category == category {
+			out = append(out, fmt.Sprintf("%d %s", it.Order, it.Name))
+		}
+	}
+	return out
+}
+
+func TestItemOrder(t *testing.T) {
+	e := newEnv(t)
+	def := e.migrate(t)
+	if err := e.cats.SeedIfEmpty(e.ctx, def.ID, seeder.DefaultCategories()); err != nil {
+		t.Fatal(err)
+	}
+	add := func(name, category string) string {
+		it := must(e.menu.Create(e.ctx, def.ID, models.MenuItemInput{Name: ptr(name), Price: ptr("۱"), Category: ptr(category)}))
+		return it.ID.Hex()
+	}
+	check := func(step, category string, want ...string) {
+		t.Helper()
+		if got := e.names(def, category); !slices.Equal(got, want) {
+			t.Fatalf("%s: %s = %v, want %v", step, category, got, want)
+		}
+	}
+
+	a, b, c := add("a", "burgers"), add("b", "burgers"), add("c", "burgers")
+	x := add("x", "drinks")
+	check("a new item goes last", "burgers", "1 a", "2 b", "3 c")
+	check("each category counts from 1", "drinks", "1 x")
+
+	must(e.menu.Reorder(e.ctx, def.ID, "burgers", []string{c, a, b}))
+	check("reorder", "burgers", "1 c", "2 a", "3 b")
+
+	// Another panel does not know about c yet, and still lists a deleted item
+	// and one that is in another category.
+	must(e.menu.Reorder(e.ctx, def.ID, "burgers", []string{b, "gone", x, a, b}))
+	check("reorder with an outdated list", "burgers", "1 b", "2 a", "3 c")
+	check("other categories are left alone", "drinks", "1 x")
+
+	must(e.menu.Update(e.ctx, b, models.MenuItemInput{Category: ptr("drinks")}))
+	check("the old category closes the gap", "burgers", "1 a", "2 c")
+	check("a moved item goes last", "drinks", "1 x", "2 b")
+
+	must(e.menu.Update(e.ctx, a, models.MenuItemInput{Category: ptr("burgers"), Price: ptr("۲")}))
+	check("an edit keeps the place", "burgers", "1 a", "2 c")
+
+	if err := e.menu.Delete(e.ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	check("delete closes the gap", "burgers", "1 c")
+}
+
+func TestCategoryOrder(t *testing.T) {
+	e := newEnv(t)
+	def := e.migrate(t)
+	add := func(slug string) string {
+		return must(e.cats.Create(e.ctx, def.ID, models.CategoryInput{Slug: ptr(slug), Title: ptr(slug)})).ID.Hex()
+	}
+	check := func(step string, cats []models.Category, want ...string) {
+		t.Helper()
+		got := []string{}
+		for _, c := range cats {
+			got = append(got, fmt.Sprintf("%d %s", c.Order, c.Slug))
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s: %v, want %v", step, got, want)
+		}
+	}
+	a, _, c := add("a"), add("b"), add("c")
+	check("a new category goes last", must(e.cats.List(e.ctx, def.ID)), "1 a", "2 b", "3 c")
+	check("reorder", must(e.cats.Reorder(e.ctx, def.ID, []string{c, a})), "1 c", "2 a", "3 b")
+	if err := e.cats.Delete(e.ctx, c); err != nil {
+		t.Fatal(err)
+	}
+	check("delete closes the gap", must(e.cats.List(e.ctx, def.ID)), "1 a", "2 b")
+}
+
+func TestLayers(t *testing.T) {
+	e := newEnv(t)
+	def := e.migrate(t)
+	must(e.cats.Create(e.ctx, def.ID, models.CategoryInput{Slug: ptr("burgers"), Title: ptr("برگرها")}))
+	in := models.MenuItemInput{Name: ptr("x"), Price: ptr("۱"), Category: ptr("burgers"), Description: ptr("گوشت با کاهو روی نان")}
+	item := must(e.menu.Create(e.ctx, def.ID, in))
+	if item.Layers == nil || len(item.Layers) != 0 {
+		t.Fatalf("layers = %#v, want an empty list: the description must not choose them", item.Layers)
+	}
+
+	// The same picture may be used twice, and the order is the admin's.
+	want := []models.ItemLayer{{Kind: "bunTop", Label: "نان"}, {Kind: "patty", Label: "گوشت"}, {Kind: "patty", Label: ""}, {Kind: "bunBottom", Label: ""}}
+	sent := slices.Clone(want)
+	sent[0].Label = "  نان "
+	id := item.ID.Hex()
+	if got := must(e.menu.Update(e.ctx, id, models.MenuItemInput{Layers: &sent})); !slices.Equal(got.Layers, want) {
+		t.Fatalf("layers = %+v, want %+v", got.Layers, want)
+	}
+	if got := must(e.menu.Update(e.ctx, id, models.MenuItemInput{Price: ptr("۲")})); !slices.Equal(got.Layers, want) {
+		t.Fatalf("another edit changed the layers: %+v", got.Layers)
+	}
+	if got := must(e.menu.PublicMenu(e.ctx, def.ID)); !slices.Equal(got[0].Items[0].Layers, want) {
+		t.Fatalf("public layers = %+v", got[0].Items[0].Layers)
+	}
+	if got := must(e.menu.Update(e.ctx, id, models.MenuItemInput{Layers: &[]models.ItemLayer{}})); len(got.Layers) != 0 {
+		t.Fatalf("layers were not removed: %+v", got.Layers)
+	}
+
+	for name, bad := range map[string][]models.ItemLayer{
+		"path as kind": {{Kind: "../x"}},
+		"no kind":      {{Label: "x"}},
+		"long label":   {{Kind: "patty", Label: strings.Repeat("ب", 41)}},
+		"too many":     make([]models.ItemLayer, 15),
+	} {
+		if _, err := e.menu.Update(e.ctx, id, models.MenuItemInput{Layers: &bad}); !isValidation(err) {
+			t.Fatalf("%s: err = %v, want validation error", name, err)
+		}
 	}
 }

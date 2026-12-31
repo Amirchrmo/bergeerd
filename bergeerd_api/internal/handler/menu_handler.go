@@ -123,6 +123,26 @@ func (h *MenuHandler) Update(c *gin.Context) {
 	httputil.OK(c, item)
 }
 
+// Reorder handles PUT /api/admin/menu/order.
+func (h *MenuHandler) Reorder(c *gin.Context) {
+	var in models.OrderInput
+	if !bind(c, &in) {
+		return
+	}
+	ctx := c.Request.Context()
+	b, err := h.branches.Default(ctx)
+	if err != nil {
+		fail(c, err, "branch")
+		return
+	}
+	items, err := h.menu.Reorder(ctx, b.ID, in.Category, in.IDs)
+	if err != nil {
+		fail(c, err, "menu item")
+		return
+	}
+	httputil.OK(c, items)
+}
+
 // Delete handles DELETE /api/admin/menu/:id.
 func (h *MenuHandler) Delete(c *gin.Context) {
 	if err := h.menu.Delete(c.Request.Context(), c.Param("id")); err != nil {

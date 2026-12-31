@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log"
+	"strings"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -68,12 +69,16 @@ func (s *MenuService) Get(ctx context.Context, id string) (models.MenuItem, erro
 	return item, notFound(err)
 }
 
-// Create validates and inserts a new item in a branch.
+// Create validates and inserts a new item, as the last one of its category.
 func (s *MenuService) Create(ctx context.Context, branchID primitive.ObjectID, in models.MenuItemInput) (models.MenuItem, error) {
 	if err := validation.ValidateMenuItemInput(in, true); err != nil {
 		return models.MenuItem{}, err
 	}
 	if err := s.checkCategory(ctx, branchID, trimmed(in.Category)); err != nil {
+		return models.MenuItem{}, err
+	}
+	order, err := s.nextOrder(ctx, branchID, trimmed(in.Category))
+	if err != nil {
 		return models.MenuItem{}, err
 	}
 	item := models.MenuItem{
@@ -84,7 +89,8 @@ func (s *MenuService) Create(ctx context.Context, branchID primitive.ObjectID, i
 		ImageURL:    trimmed(in.ImageURL),
 		ImageAlt:    trimmed(in.ImageAlt),
 		Category:    trimmed(in.Category),
-		Order:       intOr(in.Order, 0),
+		Layers:      cleanLayers(in.Layers),
+		Order:       order,
 		IsActive:    boolOr(in.IsActive, true),
 	}
 	if err := s.repo.Create(ctx, &item); err != nil {
@@ -93,8 +99,9 @@ func (s *MenuService) Create(ctx context.Context, branchID primitive.ObjectID, i
 	return item, nil
 }
 
-// Update applies a partial update. The item stays in its branch; a replaced
-// photo is deleted from storage once no other item uses it.
+// Update applies a partial update. The item stays in its branch; moved to
+// another category, it becomes the last one there. A replaced photo is deleted
+// from storage once no other item uses it.
 func (s *MenuService) Update(ctx context.Context, id string, in models.MenuItemInput) (models.MenuItem, error) {
 	if err := validation.ValidateMenuItemInput(in, false); err != nil {
 		return models.MenuItem{}, err
@@ -103,13 +110,16 @@ func (s *MenuService) Update(ctx context.Context, id string, in models.MenuItemI
 	if err != nil {
 		return models.MenuItem{}, err
 	}
-	if in.Category != nil {
+	set := bson.M{}
+	moved := in.Category != nil && trimmed(in.Category) != existing.Category
+	if moved {
 		if err := s.checkCategory(ctx, existing.BranchID, trimmed(in.Category)); err != nil {
 			return models.MenuItem{}, err
 		}
+		if set["order"], err = s.nextOrder(ctx, existing.BranchID, trimmed(in.Category)); err != nil {
+			return models.MenuItem{}, err
+		}
 	}
-
-	set := bson.M{}
 	for field, p := range map[string]*string{
 		"name": in.Name, "description": in.Description, "price": in.Price,
 		"image_url": in.ImageURL, "image_alt": in.ImageAlt, "category": in.Category,
@@ -118,8 +128,8 @@ func (s *MenuService) Update(ctx context.Context, id string, in models.MenuItemI
 			set[field] = trimmed(p)
 		}
 	}
-	if in.Order != nil {
-		set["order"] = *in.Order
+	if in.Layers != nil {
+		set["layers"] = cleanLayers(in.Layers)
 	}
 	if in.IsActive != nil {
 		set["is_active"] = *in.IsActive
@@ -130,7 +140,19 @@ func (s *MenuService) Update(ctx context.Context, id string, in models.MenuItemI
 	if in.ImageURL != nil && trimmed(in.ImageURL) != existing.ImageURL {
 		s.releaseImage(ctx, existing.ImageURL)
 	}
+	if moved {
+		s.closeGap(ctx, existing.BranchID, existing.Category)
+	}
 	return s.Get(ctx, id)
+}
+
+// Reorder puts the items of a category in the order of ids and returns the
+// whole menu (admin view).
+func (s *MenuService) Reorder(ctx context.Context, branchID primitive.ObjectID, category string, ids []string) ([]models.MenuItem, error) {
+	if err := s.arrange(ctx, branchID, category, ids); err != nil {
+		return nil, err
+	}
+	return s.List(ctx, branchID)
 }
 
 // Delete removes an item, and its photo once no other item uses it.
@@ -143,6 +165,7 @@ func (s *MenuService) Delete(ctx context.Context, id string) error {
 		return notFound(err)
 	}
 	s.releaseImage(ctx, item.ImageURL)
+	s.closeGap(ctx, item.BranchID, item.Category)
 	return nil
 }
 
@@ -177,6 +200,48 @@ func (s *MenuService) checkCategory(ctx context.Context, branchID primitive.Obje
 		return validation.NewFieldError("category", "unknown category; create it first in the Categories page")
 	}
 	return nil
+}
+
+// arrange numbers the items of a category 1, 2, 3…, the given ids first.
+func (s *MenuService) arrange(ctx context.Context, branchID primitive.ObjectID, category string, ids []string) error {
+	items, err := s.repo.ListCategory(ctx, branchID, category)
+	if err != nil {
+		return err
+	}
+	current := make([]primitive.ObjectID, len(items))
+	for i, it := range items {
+		current[i] = it.ID
+	}
+	return s.repo.Arrange(ctx, reordered(current, ids))
+}
+
+// closeGap renumbers a category that an item has left. Failures are only
+// logged: a gap does not change what the website shows.
+func (s *MenuService) closeGap(ctx context.Context, branchID primitive.ObjectID, category string) {
+	if err := s.arrange(ctx, branchID, category, nil); err != nil {
+		log.Printf("renumber %s: %v", category, err)
+	}
+}
+
+// nextOrder is the number that puts an item after all others of a category.
+func (s *MenuService) nextOrder(ctx context.Context, branchID primitive.ObjectID, category string) (int, error) {
+	items, err := s.repo.ListCategory(ctx, branchID, category)
+	if err != nil || len(items) == 0 {
+		return 1, err
+	}
+	return items[len(items)-1].Order + 1, nil
+}
+
+// cleanLayers trims the labels; the result is never nil, so that "no layers"
+// is stored and sent as an empty list.
+func cleanLayers(in *[]models.ItemLayer) []models.ItemLayer {
+	out := []models.ItemLayer{}
+	if in != nil {
+		for _, l := range *in {
+			out = append(out, models.ItemLayer{Kind: l.Kind, Label: strings.TrimSpace(l.Label)})
+		}
+	}
+	return out
 }
 
 // releaseImage deletes a photo from storage when no item references it any

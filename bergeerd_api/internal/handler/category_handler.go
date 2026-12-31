@@ -79,6 +79,26 @@ func (h *CategoryHandler) Update(c *gin.Context) {
 	httputil.OK(c, cat)
 }
 
+// Reorder handles PUT /api/admin/categories/order.
+func (h *CategoryHandler) Reorder(c *gin.Context) {
+	var in models.OrderInput
+	if !bind(c, &in) {
+		return
+	}
+	ctx := c.Request.Context()
+	b, err := h.branches.Default(ctx)
+	if err != nil {
+		fail(c, err, "branch")
+		return
+	}
+	cats, err := h.cats.Reorder(ctx, b.ID, in.IDs)
+	if err != nil {
+		fail(c, err, "category")
+		return
+	}
+	httputil.OK(c, cats)
+}
+
 // Delete handles DELETE /api/admin/categories/:id.
 func (h *CategoryHandler) Delete(c *gin.Context) {
 	if err := h.cats.Delete(c.Request.Context(), c.Param("id")); err != nil {

@@ -36,6 +36,11 @@ func (r *MenuItemRepo) List(ctx context.Context, branchID primitive.ObjectID) ([
 	return r.find(ctx, bson.M{"branch_id": branchID}, itemOrder)
 }
 
+// ListCategory returns the items of one category, including inactive ones.
+func (r *MenuItemRepo) ListCategory(ctx context.Context, branchID primitive.ObjectID, category string) ([]models.MenuItem, error) {
+	return r.find(ctx, bson.M{"branch_id": branchID, "category": category}, itemOrder)
+}
+
 // ListActive returns a branch's visible items in display order.
 func (r *MenuItemRepo) ListActive(ctx context.Context, branchID primitive.ObjectID) ([]models.MenuItem, error) {
 	return r.find(ctx, bson.M{"branch_id": branchID, "is_active": true}, itemOrder)
@@ -64,6 +69,11 @@ func (r *MenuItemRepo) InsertMany(ctx context.Context, items []models.MenuItem) 
 // Update sets the given fields on an item.
 func (r *MenuItemRepo) Update(ctx context.Context, id string, set bson.M) error {
 	return r.setByID(ctx, id, set)
+}
+
+// Arrange numbers the items 1, 2, 3… in the order of ids.
+func (r *MenuItemRepo) Arrange(ctx context.Context, ids []primitive.ObjectID) error {
+	return r.arrange(ctx, ids)
 }
 
 // Delete removes a menu item by id.
