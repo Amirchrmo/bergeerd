@@ -203,16 +203,6 @@
 /* ============================================================
    Keyframe animations
    ============================================================ */
-@keyframes float-soft {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-18px) rotate(3deg);
-  }
-}
-
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -257,9 +247,6 @@
 /* ============================================================
    Animation utility classes
    ============================================================ */
-.animate-float-soft {
-  animation: float-soft 6s ease-in-out infinite;
-}
 .animate-pop {
   animation: pop 0.4s var(--ease-spring);
 }
@@ -344,8 +331,7 @@ html.lenis body {
 
 @media (prefers-reduced-motion: reduce) {
   .marquee-track,
-  .scroll-cue,
-  .animate-float-soft {
+  .scroll-cue {
     animation: none !important;
   }
 }

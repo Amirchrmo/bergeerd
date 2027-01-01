@@ -62,26 +62,7 @@ There is one menu. The contact details on the site (address, phone, hours,
 map, Instagram) are fields of the only record in `branches`, a collection from
 when the site had several locations.
 
-### Christmas theme
-
-`main` is the website itself, without Christmas. The branch `christmas` is
-`main` plus one layer: snow and string lights in the hero, snow caps, and the
-mascot in a Santa hat. **Until the season is over, the live site is deployed from
-`christmas`**; a `deploy.sh menu` from `main` takes the theme off.
-
-Make every other change on `main`, then bring it to the live site:
-
-```bash
-git switch christmas && git merge main && git push && deploy/deploy.sh menu && git switch main
-```
-
-**When Christmas is over**, put the base site live, look at it on a phone and a
-desktop width, and only then delete the branch:
-
-```bash
-git switch main && git pull && deploy/deploy.sh menu
-git branch -D christmas && git push origin --delete christmas
-```
+### The site before Christmas 2026
 
 **Reference copy of the original.** The site as it was before Christmas is kept
 twice, to compare with: the git tag `pre-christmas-2026` (commit `1106fa2`,

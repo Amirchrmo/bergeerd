@@ -4,10 +4,8 @@ import { ArrowDown, Gamepad2, Instagram } from "lucide-react";
 import { LOGO_ANIMATED, LOGO_STILL, WORDMARK } from "@/assets/brand";
 import { mascotAnimation } from "@/lib/intro";
 import { releasePhotos } from "@/lib/photoHold";
-import { LAYERS, type LayerKind } from "@/themes/ember/components/burger/layers";
 import { useIdle } from "@/themes/ember/hooks/useIdle";
 import { scrollToId } from "@/themes/ember/lib/smoothScroll";
-import { cn } from "@/lib/utils";
 import { instagramUrl } from "@/core/format";
 
 interface HeroProps {
@@ -19,26 +17,10 @@ interface HeroProps {
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 
-/** Ingredients floating around the logo (position, size, tilt). */
-const FLOATERS: {
-  kind: LayerKind;
-  className: string;
-  rotate: number;
-  delay: number;
-  desktopOnly?: boolean;
-}[] = [
-  { kind: "lettuce", className: "left-[4%] top-[14%] w-28 md:left-[9%] md:top-[18%] md:w-44", rotate: -16, delay: 0 },
-  { kind: "tomato", className: "left-[6%] bottom-[18%] w-24 md:left-[14%] md:bottom-[16%] md:w-36", rotate: 12, delay: -4.1 },
-  { kind: "cheddar", className: "right-[4%] top-[12%] w-28 md:right-[10%] md:top-[20%] md:w-40", rotate: 14, delay: -2.5 },
-  { kind: "pickles", className: "right-[6%] bottom-[20%] w-24 md:right-[13%] md:bottom-[18%] md:w-36", rotate: -10, delay: -5.6 },
-  { kind: "bacon", className: "left-[2%] top-[46%] w-36", rotate: 18, delay: -1.8, desktopOnly: true },
-  { kind: "jalapeno", className: "right-[3%] top-[48%] w-32", rotate: -20, delay: -3, desktopOnly: true },
-];
-
 /**
- * Full-screen brand-red hero: mascot, wordmark, tagline and the two CTAs, with
- * ingredients floating around them. Nothing here follows the scroll position:
- * that made the browser draw the whole screen again for every step.
+ * Full-screen brand-red hero: mascot, wordmark, tagline and the two CTAs.
+ * Nothing here follows the scroll position: that made the browser draw the
+ * whole screen again for every step.
  */
 const Hero = ({ ready, instagram }: HeroProps) => {
   const ref = useRef<HTMLElement>(null);
@@ -91,11 +73,6 @@ const Hero = ({ ready, instagram }: HeroProps) => {
             </a>
           )}
         </motion.nav>
-
-        {/* floating ingredients */}
-        {FLOATERS.map((f, i) => (
-          <Floater key={f.kind} {...f} index={i} ready={ready} />
-        ))}
 
         {/* content */}
         <div className="relative z-[1] flex h-full flex-col items-center justify-center px-4 pt-10 text-center">
@@ -215,36 +192,6 @@ function useMascot(): string {
     };
   }, []);
   return src;
-}
-
-/** One ingredient, bobbing gently. It pops up once its picture is here. */
-function Floater({
-  kind,
-  className,
-  rotate,
-  delay,
-  desktopOnly,
-  index,
-  ready,
-}: (typeof FLOATERS)[number] & { index: number; ready: boolean }) {
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <motion.div
-      aria-hidden="true"
-      className={cn("pointer-events-none absolute z-0", desktopOnly && "hidden lg:block", className)}
-      initial={{ scale: 0, opacity: 0, rotate: rotate - 40 }}
-      animate={ready && loaded ? { scale: 1, opacity: 1, rotate } : undefined}
-      transition={{ type: "spring", stiffness: 120, damping: 12, delay: 0.35 + index * 0.08 }}
-    >
-      <img
-        src={LAYERS[kind].src}
-        alt=""
-        onLoad={() => setLoaded(true)}
-        className="animate-float-soft w-full"
-        style={{ animationDelay: `${delay}s`, animationDuration: `${7 + index}s` }}
-      />
-    </motion.div>
-  );
 }
 
 /** Pulls its child slightly toward the cursor. */
